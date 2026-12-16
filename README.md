@@ -4,7 +4,7 @@ This repository contains all the C# software made to monitor and predict stock a
 
 ## Build
 
-On Windows, install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (11.0.101 or later). To open the solution in Visual Studio, use Visual Studio 2026 18.12 or later with the WinUI development tools.
+On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (10.0.302 or later). To open the solution in Visual Studio, use Visual Studio 2026 18.8 or later with the WinUI development tools.
 
 ```powershell
 dotnet build MarketMonitor.sln
@@ -17,7 +17,7 @@ dotnet publish IBOVTracker/IBOVTracker.csproj -p:PublishProfile=FolderProfile
 dotnet publish IBovTrackerWinUI/IBovTrackerWinUI.csproj -p:Platform=x64 -p:PublishProfile=win10-x64
 ```
 
-The WinForms publish requires the .NET 11 Desktop Runtime. To publish WinUI for another architecture, use the matching platform and profile (`x86` and `win10-x86`, or `arm64` and `win10-arm64`).
+The WinForms publish requires the .NET 10 Desktop Runtime. To publish WinUI for another architecture, use the matching platform and profile (`x86` and `win10-x86`, or `arm64` and `win10-arm64`).
 
 ## IBOVTracker
 
