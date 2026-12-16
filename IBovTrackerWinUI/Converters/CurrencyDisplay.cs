@@ -14,7 +14,7 @@ internal class CurrencyDisplay : IValueConverter
 	{
 		if (value is double valDbl)
 		{
-			return valDbl.ToString("C", CultureInfo.CurrentUICulture);
+			return valDbl == 0 || !double.IsFinite(valDbl) ? "—" : valDbl.ToString("C", CultureInfo.CurrentUICulture);
 		}
 		return null;
 	}

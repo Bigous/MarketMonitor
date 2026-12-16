@@ -46,7 +46,7 @@ namespace IBovTrackerWinUI
 
 			var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(m_window);
 
-			SetWindowDetails(hwnd, 684, 354);
+			SetWindowDetails(hwnd, 684, 405);
 
 			m_window.ExtendsContentIntoTitleBar = true;
 			m_window.SetTitleBar(m_window.TitleElement);

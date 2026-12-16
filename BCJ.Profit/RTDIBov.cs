@@ -1,11 +1,10 @@
 using BCJ.B3;
 using System.Data;
-using System.Diagnostics;
 
 namespace BCJ.Profit
 {
 	public delegate void AfterUpdate(RTDIBov rtdIBov);
-	public class RTDIBov : IDisposable, RTDTrading.IRTDUpdateEvent
+	public class RTDIBov : IDisposable
 	{
 		private const string CNTheoreticalPrice = "Preço teórico";
 		private const string CNCotation = "Cotação";
@@ -14,10 +13,16 @@ namespace BCJ.Profit
 		private const string CNVariation = "Variação";
 
 		private readonly IBOV ibov;
-		private RTDTrading.IRtdServer? profit;
+		private QuoteFeed? feed;
 		private readonly Dictionary<int, Topic> topics = new();
 		public long Count { get; set; }
-		public int HeartbeatInterval { get; set; }
+		public string QuoteStatus => feed?.Status ?? "";
+		public bool QuotesAvailable => feed?.IsAvailable == true;
+		public bool HasFullIndex => feed?.HasFullIndex == true;
+		public bool UsesProfit => feed?.IsProfit == true;
+		public bool HasTheoreticalQuotes => feed?.HasTheoretical == true;
+		public bool HasLiveGap => feed?.HasLiveGap == true;
+		public string ContractSummary => feed?.ContractSummary ?? "Vencimento indisponível";
 
 		public double TheoreticalQuantity { get => ibov.TheoreticalQuantity; }
 		public double Reductor { get => ibov.Reductor; }
@@ -49,9 +54,10 @@ namespace BCJ.Profit
 
 		private static double CalcVariacao(double cotacao, double precoTeorico, double fechamento)
 		{
+
 			if (precoTeorico == 0)
 			{
-				return fechamento == 0 ? 0 : (cotacao - fechamento) / fechamento;
+				return fechamento == 0 || cotacao == 0 ? 0 : (cotacao - fechamento) / fechamento;
 			}
 			else
 			{
@@ -117,43 +123,7 @@ namespace BCJ.Profit
 			}
 		}
 
-		private void UpdateData()
-		{
-			lock (this)
-			{
-				if (isDisposed)
-					return;
-
-				var refresh = GetRtdServer().RefreshData(topics.Count);
-
-				var qtdNotifications = refresh.GetLength(1);
-				for (int j = 0; j < qtdNotifications; j++)
-				{
-					if (refresh.GetValue(0, j) is int topicId)
-					{
-						if (topics.TryGetValue(topicId, out Topic? t) && t != null)
-						{
-							object? val = refresh.GetValue(1, j);
-							if (val != null)
-								t.LastReceivedValue = val;
-						}
-						else
-						{
-							Debug.WriteLine($"What came? {refresh.GetValue(0, j)}  -- {refresh.GetValue(1, j)}");
-						}
-					}
-				}
-				try
-				{
-					AfterUpdate?.Invoke(this);
-				}
-				catch (Exception e){
-					Debug.WriteLine(e);
-				}
-			}
-		}
 		#endregion
-
 
 		public async static Task<RTDIBov> LoadRTDIBov()
 		{
@@ -165,7 +135,6 @@ namespace BCJ.Profit
 			rtdibov.ibov.Data.Columns.Add(CNTheoreticalVariation, typeof(double));
 			rtdibov.ibov.Data.Columns.Add(CNVariation, typeof(double));
 
-			RTDTrading.IRtdServer server = rtdibov.GetRtdServer();
 			var rows = rtdibov.ibov.Data.Rows;
 
 			// Criando os tópicos a serem ouvidos...
@@ -232,100 +201,33 @@ namespace BCJ.Profit
 			}));
 
 			// Inicia a atualização agora que está tudo setado corretamente.
-			rtdibov.StartTopics();
+			rtdibov.feed = new QuoteFeed(rtdibov.topics, () =>
+			{
+				rtdibov.Count++;
+				rtdibov.AfterUpdate?.Invoke(rtdibov);
+			});
+			try
+			{
+				await rtdibov.feed.StartAsync();
+			}
+			catch
+			{
+				rtdibov.Dispose();
+				throw;
+			}
 
 			return rtdibov;
 		}
 
-		public void AddTopic(Topic t)
-		{
-			topics.Add(t.Id, t);
-			object ret = GetRtdServer().ConnectData(t.Id, t.RtdTopic(), true);
-			t.LastReceivedValue = ret;
-		}
+		public void AddTopic(Topic topic) => feed!.AddTopic(topic);
 
-		private void CreateTopic(Topic t)
-		{
-			topics.Add(t.Id, t);
-		}
+		private void CreateTopic(Topic topic) => topics.Add(topic.Id, topic);
 
-		private void StartTopics()
-		{
-			foreach (var t in topics.Values)
-			{
-				object ret = GetRtdServer().ConnectData(t.Id, t.RtdTopic(), true);
-				t.LastReceivedValue = ret;
-			}
-		}
-
-		#region RTDTrading.IRTDUpdateEvent Members
-		public void UpdateEvent()
-		{
-			// Do not call the RTD Heartbeat()
-			// method.
-			HeartbeatInterval = -1;
-		}
-
-		public void UpdateNotify()
-		{
-			Count++;
-			Task.Run(() => this.UpdateData());
-		}
-
-		public void Disconnect()
-		{
-			// Do nothing
-		}
-		#endregion
-
-		#region Singleton de acesso ao RTDServer do profit
-		RTDTrading.IRtdServer GetRtdServer()
-		{
-			if (profit == null)
-			{
-				Type? rtd = Type.GetTypeFromProgID("rtdtrading.rtdserver");
-				if (rtd != null)
-				{
-					profit = (RTDTrading.IRtdServer?)Activator.CreateInstance(rtd);
-					if (profit != null)
-					{
-						// Create the updateEvent.
-						profit.ServerStart(this);
-					}
-				}
-			}
-			if (profit == null)
-				throw new Exception("Não pude criar o server RTD");
-			return profit;
-		}
-		#endregion
-
-		#region IDisposable Support
-		private bool isDisposed = false;
 		public void Dispose()
 		{
-			// To debug this, as it's running in the application termination, we must keep the debugger running.
-			// System.Diagnostics.Debugger.Launch();
-			lock (this)
-			{
-				if (isDisposed) return;
-				isDisposed = true;
-			}
-
-			var server = GetRtdServer();
-			foreach (int t in topics.Keys)
-			{
-				server.DisconnectData(t);
-			}
-			server.ServerTerminate();
-			profit = null;
+			feed?.Dispose();
 			ibov.Dispose();
-
-			GC.SuppressFinalize(this);
 		}
-
-		~RTDIBov() => Dispose();
-		#endregion
 
 		#region IBovUtils
 

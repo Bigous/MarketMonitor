@@ -46,9 +46,11 @@ namespace IBovTrackerWinUI
 
 			this.InitializeComponent();
 
-			tbGap.Text = m_window.ibov.GapWinIBov.ToString("#");
+			if (m_window.ibov.UsesProfit)
+				tbGap.Text = m_window.ibov.GapWinIBov.ToString("#");
 
 			m_window.ibov.AfterUpdate += Ibov_AfterUpdate;
+			Unloaded += (_, _) => m_window.ibov.AfterUpdate -= Ibov_AfterUpdate;
 			Ibov_AfterUpdate();
 		}
 
@@ -56,11 +58,6 @@ namespace IBovTrackerWinUI
 
 		public void TbGap_Changed(object sender, TextChangedEventArgs e)
 		{
-			double gap = 0.0;
-			double.TryParse(tbGap.Text, out gap);
-			GAPTeorico = ((m_window.ibov.IBovTeorico + gap) - m_window.ibov.WinFut).ToString("#");
-			GAPPonderado = ((m_window.ibov.IBovTeoricoPonderado + gap) - m_window.ibov.WinFut).ToString("#");
-			m_window.ibov.Stocks[21].Variacao *= -1;
 			Ibov_AfterUpdate();
 		}
 
@@ -73,16 +70,23 @@ namespace IBovTrackerWinUI
 		{
 			try
 			{
-				double gap = 0.0;
-				double.TryParse(tbGap.Text, out gap);
+				bool hasGap = double.TryParse(tbGap.Text, out double gap) && double.IsFinite(gap);
 
-				IBOV = m_window.ibov.IBovReal.ToString("#");
-				IBovTeorico = m_window.ibov.IBovTeorico.ToString("#");
-				WINFUT = m_window.ibov.WinFut.ToString("#");
-				GAPTeorico = ((m_window.ibov.IBovTeorico + gap) - m_window.ibov.WinFut).ToString("#");
-				GAPPonderado = ((m_window.ibov.IBovTeoricoPonderado + gap) - m_window.ibov.WinFut).ToString("#");
-				EmLeilao = m_window.ibov.IBovEmLeilao.ToString();
-				ReprLeilao = m_window.ibov.IBovReprLeilao.ToString("0.00%");
+				var tracker = m_window.ibov;
+				ContractDetails.Text = tracker.ContractSummary;
+				bool theoretical = tracker.QuotesAvailable && tracker.HasTheoreticalQuotes;
+				bool showGap = theoretical && hasGap && tracker.WinFut > 0;
+				bool live = tracker.HasLiveGap;
+				GapValueLabel.Text = live ? "Gap atual" : "GAP Teórico";
+				IBOV = tracker.QuotesAvailable && tracker.HasFullIndex ? tracker.IBovReal.ToString("#") : "—";
+				IBovTeorico = theoretical ? tracker.IBovTeorico.ToString("#") : "—";
+				WINFUT = tracker.QuotesAvailable && tracker.WinFut > 0 ? tracker.WinFut.ToString("#") : "—";
+				double? spread = live && hasGap ? tracker.IBOVUltimo + gap - tracker.WinFut
+					: showGap ? tracker.IBovTeorico + gap - tracker.WinFut : null;
+				GAPTeorico = spread?.ToString("#") ?? "—";
+				GAPPonderado = showGap ? (tracker.IBovTeoricoPonderado + gap - tracker.WinFut).ToString("#") : "—";
+				EmLeilao = theoretical ? tracker.IBovEmLeilao.ToString() : "—";
+				ReprLeilao = theoretical ? tracker.IBovReprLeilao.ToString("0.00%") : "—";
 
 				RaisePropertyChanged(nameof(MercadoAsc));
 				RaisePropertyChanged(nameof(LeilaoAsc));
@@ -193,10 +197,15 @@ namespace IBovTrackerWinUI
 			}
 		}
 
-		public IOrderedEnumerable<RTDIBovItemModel> MercadoAsc => m_window.ibov.Stocks.OrderBy(c => c.Variacao);
-		public IOrderedEnumerable<RTDIBovItemModel> MercadoDesc => m_window.ibov.Stocks.OrderByDescending(c => c.Variacao);
-		public IOrderedEnumerable<RTDIBovItemModel> LeilaoAsc => m_window.ibov.Stocks.OrderBy(c => c.VariacaoTeorica);
-		public IOrderedEnumerable<RTDIBovItemModel> LeilaoDesc => m_window.ibov.Stocks.OrderByDescending(c => c.VariacaoTeorica);
+		private IEnumerable<RTDIBovItemModel> MarketStocks => m_window.ibov.QuotesAvailable
+			? m_window.ibov.Stocks.Where(stock => m_window.ibov.UsesProfit || (stock.Cotacao > 0 && stock.Fechamento > 0))
+			: Array.Empty<RTDIBovItemModel>();
+		private IEnumerable<RTDIBovItemModel> AuctionStocks => m_window.ibov.QuotesAvailable
+			? m_window.ibov.Stocks.Where(stock => m_window.ibov.UsesProfit || stock.PrecoTeorico > 0) : Array.Empty<RTDIBovItemModel>();
+		public IOrderedEnumerable<RTDIBovItemModel> MercadoAsc => MarketStocks.OrderBy(c => c.Variacao);
+		public IOrderedEnumerable<RTDIBovItemModel> MercadoDesc => MarketStocks.OrderByDescending(c => c.Variacao);
+		public IOrderedEnumerable<RTDIBovItemModel> LeilaoAsc => AuctionStocks.OrderBy(c => c.VariacaoTeorica);
+		public IOrderedEnumerable<RTDIBovItemModel> LeilaoDesc => AuctionStocks.OrderByDescending(c => c.VariacaoTeorica);
 
 		#endregion
 

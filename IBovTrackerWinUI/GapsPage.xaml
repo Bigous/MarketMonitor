@@ -42,7 +42,7 @@
 		<TextBlock Text="IBOV Teórico" Grid.Column="0" Grid.Row="1" VerticalAlignment="Center"/>
 		<TextBlock Text="WINFUT" Grid.Column="0" Grid.Row="2" VerticalAlignment="Center"/>
 		<TextBlock Text="GAP" Grid.Column="0" Grid.Row="3" VerticalAlignment="Center"/>
-		<TextBlock Text="GAP Teórico" Grid.Column="0" Grid.Row="4" VerticalAlignment="Center"/>
+		<TextBlock x:Name="GapValueLabel" Text="GAP Teórico" Grid.Column="0" Grid.Row="4" VerticalAlignment="Center"/>
 		<TextBlock Text="Gap Ponderado" Grid.Column="0" Grid.Row="5" VerticalAlignment="Center"/>
 		<TextBlock Text="Em Leilão" Grid.Column="0" Grid.Row="6" VerticalAlignment="Center"/>
 		<TextBlock Text="Repr. Leilão" Grid.Column="0" Grid.Row="7" VerticalAlignment="Center"/>
@@ -64,6 +64,10 @@
 		<TextBlock Text="{Binding GAPPonderado}" Grid.Column="1" Grid.Row="5" VerticalAlignment="Center"/>
 		<TextBlock Text="{Binding EmLeilao}" Grid.Column="1" Grid.Row="6" VerticalAlignment="Center"/>
 		<TextBlock Text="{Binding ReprLeilao}" Grid.Column="1" Grid.Row="7" VerticalAlignment="Center"/>
+		<StackPanel Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="8" VerticalAlignment="Top" Spacing="2">
+			<Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+			<TextBlock x:Name="ContractDetails" Text="Vencimento indisponível" TextWrapping="Wrap"/>
+		</StackPanel>
 
 		<!-- Dynamic Inputs -->
 		<TextBox x:Name="tbGap" Grid.Column="1" Grid.Row="3" TextChanged="TbGap_Changed"/>

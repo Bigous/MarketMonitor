@@ -41,9 +41,9 @@ namespace IBovTrackerWinUI
 
 		public string Redutor => m_window.ibov.Reductor.ToString(CultureInfo.CurrentCulture);
 
-		public string IBOV => m_window.ibov.IBovReal.ToString("#");
+		public string IBOV => m_window.ibov.QuotesAvailable && m_window.ibov.HasFullIndex ? m_window.ibov.IBovReal.ToString("#") : "—";
 
-		public string IBovTeorico => m_window.ibov.IBovTeorico.ToString("#");
+		public string IBovTeorico => m_window.ibov.QuotesAvailable && m_window.ibov.HasTheoreticalQuotes ? m_window.ibov.IBovTeorico.ToString("#") : "—";
 
 		public string DataPregao => m_window.ibov.FromWhen.Date.ToString("d");
 

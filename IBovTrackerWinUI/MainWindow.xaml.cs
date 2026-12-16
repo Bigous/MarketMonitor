@@ -31,6 +31,7 @@ namespace IBovTrackerWinUI
 	{
 		public IntPtr hwnd;
 		public RTDIbovStocks ibov;
+		private bool closed;
 		
 		//readonly Microsoft.UI.Dispatching.DispatcherQueue dispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
 		readonly public SynchronizationContext syncContext = SynchronizationContext.Current;
@@ -41,6 +42,11 @@ namespace IBovTrackerWinUI
 
 			hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
+			Closed += (_, _) =>
+			{
+				closed = true;
+				ibov?.Dispose();
+			};
 			LoadData();
 		}
 
@@ -50,10 +56,15 @@ namespace IBovTrackerWinUI
 
 		private async void LoadData()
 		{
-			statusLabel.Text = "Carregando dados da B3 e do Profit...";
+			statusLabel.Text = "Carregando a carteira da B3 e as cotações...";
 			try
 			{
 				ibov = await RTDIbovStocks.LoadRTDIbovStocks();
+				if (closed)
+				{
+					ibov.Dispose();
+					return;
+				}
 
 				void lamb(RTDIbovStocks r)
 				{
@@ -71,7 +82,7 @@ namespace IBovTrackerWinUI
 
 		private void OnDataUpdated()
 		{
-			//throw new NotImplementedException();
+			statusLabel.Text = ibov.QuoteStatus;
 		}
 
 		#endregion
@@ -82,7 +93,7 @@ namespace IBovTrackerWinUI
 		{
 			nvMenu.IsEnabled = true;
 			nviGaps.IsSelected = true;
-			statusLabel.Text = "Tudo pronto...";
+			OnDataUpdated();
 		}
 
 		public void NavigationView_SelectionChanged(Microsoft.UI.Xaml.Controls.NavigationView sender, Microsoft.UI.Xaml.Controls.NavigationViewSelectionChangedEventArgs args)

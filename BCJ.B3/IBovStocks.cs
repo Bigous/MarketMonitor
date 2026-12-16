@@ -46,7 +46,7 @@ namespace BCJ.B3
 			{
 				string content = await httpClient.GetStringAsync(url);
 				byte[] csv = Convert.FromBase64String(content);
-				var sr = new StreamReader(new MemoryStream(csv));
+				using var sr = new StreamReader(new MemoryStream(csv));
 				string information = sr.ReadLine() ?? "";
 
 				string from = Regex.Match(information, regexFrom).Groups[1].Value;
@@ -55,9 +55,9 @@ namespace BCJ.B3
 
 				string[] headers = (sr.ReadLine() ?? "").Split(",");
 
-				while (!sr.EndOfStream)
+				while (sr.ReadLine() is string line)
 				{
-					string[] row = Regex.Split((sr.ReadLine() ?? ""), ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
+					string[] row = Regex.Split(line, ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
 
 					if (row[0] == "Reductor")
 					{
