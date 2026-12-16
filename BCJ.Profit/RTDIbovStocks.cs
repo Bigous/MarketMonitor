@@ -121,7 +121,7 @@ namespace BCJ.Profit
 
 		#endregion
 
-		public async static Task<RTDIbovStocks> LoadRTDIbovStocks()
+		public async static Task<RTDIbovStocks> LoadRTDIbovStocks(QuoteSource? sources = null, bool allowLaunch = false)
 		{
 			var rtdibov = new RTDIbovStocks(await IBovStocks.LoadIBOVStocks());
 
@@ -193,7 +193,7 @@ namespace BCJ.Profit
 			});
 			try
 			{
-				await rtdibov.feed.StartAsync();
+				await rtdibov.feed.StartAsync(sources ?? QuoteSources.OpenTerminals, allowLaunch);
 			}
 			catch
 			{

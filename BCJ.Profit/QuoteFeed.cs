@@ -11,6 +11,8 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
     private MetaTraderQuotes? metaTrader;
     private int refreshPending;
     private bool disposed;
+    private QuoteSource sources;
+    private bool allowMetaTraderLaunch;
 
     public string Status { get; private set; } = "";
     public bool IsProfit => profit != null;
@@ -21,38 +23,51 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
     public string ContractSummary { get; private set; } = "Vencimento indisponível";
     public int HeartbeatInterval { get; set; } = 5000;
 
-    public async Task StartAsync()
+    public async Task StartAsync(QuoteSource sources, bool allowLaunch)
     {
-        string profitFailure;
-        try
+        this.sources = sources;
+        allowMetaTraderLaunch = allowLaunch && sources == QuoteSource.MetaTrader;
+        var failures = new List<string>();
+        if (sources.HasFlag(QuoteSource.Profit))
         {
-            await StartProfitAsync();
-            _ = MonitorAsync();
-            return;
-        }
-        catch (Exception ex)
-        {
-            CloseProfit();
-            profitFailure = ex.Message;
+            try
+            {
+                await StartProfitAsync(allowLaunch);
+                _ = MonitorAsync();
+                return;
+            }
+            catch (Exception ex)
+            {
+                CloseProfit();
+                failures.Add($"Profit: {ex.Message}");
+            }
         }
 
-        try
+        if (sources.HasFlag(QuoteSource.MetaTrader))
         {
-            await ReadMetaTraderAsync(stop.Token);
-            _ = MonitorAsync();
+            try
+            {
+                await ReadMetaTraderAsync(stop.Token);
+                _ = MonitorAsync();
+                return;
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"MetaTrader 5: {ex.Message}");
+            }
         }
-        catch (Exception ex)
-        {
-            Dispose();
-            throw new InvalidOperationException($"Profit: {profitFailure} MetaTrader 5: {ex.Message}", ex);
-        }
+
+        Dispose();
+        throw new InvalidOperationException($"Nenhuma fonte de cotações disponível. {string.Join(" ", failures)}");
     }
 
-    private async Task StartProfitAsync()
+    private async Task StartProfitAsync(bool allowLaunch)
     {
         var requested = topics.Values.ToArray();
         var attempt = Task.Run(async () =>
         {
+            if (!allowLaunch && !QuoteSources.OpenTerminals.HasFlag(QuoteSource.Profit))
+                throw new InvalidOperationException("O terminal foi fechado.");
             var type = Type.GetTypeFromProgID("RTDTrading.RTDServer");
             if (type == null || Activator.CreateInstance(type) is not IRtdServer server)
                 throw new InvalidOperationException("Servidor RTD indisponível.");
@@ -173,6 +188,8 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
                     HasLiveGap = false;
                     Status = $"Cotações indisponíveis. {ex.Message}";
                     Notify();
+                    if (!sources.HasFlag(QuoteSource.MetaTrader))
+                        return;
                 }
             }
         }
@@ -183,7 +200,8 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
     {
         var requested = topics.Values.ToArray();
         var codes = requested.Select(topic => Code(topic.RtdCode)).Distinct().ToArray();
-        metaTrader ??= new MetaTraderQuotes();
+        metaTrader ??= new MetaTraderQuotes(allowMetaTraderLaunch);
+        allowMetaTraderLaunch = false;
         var quotes = await metaTrader.ReadAsync(codes, cancellation);
         cancellation.ThrowIfCancellationRequested();
 

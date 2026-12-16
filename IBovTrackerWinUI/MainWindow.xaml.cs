@@ -47,6 +47,12 @@ namespace IBovTrackerWinUI
 				closed = true;
 				ibov?.Dispose();
 			};
+			((FrameworkElement)Content).Loaded += OnLoaded;
+		}
+
+		private void OnLoaded(object sender, RoutedEventArgs args)
+		{
+			((FrameworkElement)sender).Loaded -= OnLoaded;
 			LoadData();
 		}
 
@@ -59,7 +65,27 @@ namespace IBovTrackerWinUI
 			statusLabel.Text = "Carregando a carteira da B3 e as cotações...";
 			try
 			{
-				ibov = await RTDIbovStocks.LoadRTDIbovStocks();
+				var sources = QuoteSources.OpenTerminals;
+				bool allowLaunch = sources == QuoteSource.None;
+				if (allowLaunch)
+				{
+					var dialog = new ContentDialog
+					{
+						XamlRoot = Content.XamlRoot,
+						Title = "Qual terminal você quer abrir?",
+						PrimaryButtonText = "Profit",
+						SecondaryButtonText = "MetaTrader 5",
+						CloseButtonText = "Cancelar",
+					};
+					var choice = await dialog.ShowAsync();
+					if (closed || choice == ContentDialogResult.None)
+					{
+						statusLabel.Text = "Nenhuma fonte de cotações selecionada.";
+						return;
+					}
+					sources = choice == ContentDialogResult.Primary ? QuoteSource.Profit : QuoteSource.MetaTrader;
+				}
+				ibov = await RTDIbovStocks.LoadRTDIbovStocks(sources, allowLaunch);
 				if (closed)
 				{
 					ibov.Dispose();

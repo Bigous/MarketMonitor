@@ -21,7 +21,7 @@ The WinForms publish requires the .NET 10 Desktop Runtime. To publish WinUI for 
 
 ## IBOVTracker
 
-IBOVTracker combines the [B3](https://b3.com.br) portfolio with quotes from [Profit](https://nelogica.com.br) or MetaTrader 5. Both the WinForms and WinUI apps try Profit RTD first and fall back to MetaTrader 5 if Profit cannot supply quotes or the RTD connection fails.
+IBOVTracker combines the [B3](https://b3.com.br) portfolio with quotes from [Profit](https://nelogica.com.br) or MetaTrader 5. Both apps use the terminal that is already open. When both are open, they try Profit RTD first and fall back to MetaTrader 5 if needed. When neither is open, the app asks which terminal to start.
 
 ### Profit
 

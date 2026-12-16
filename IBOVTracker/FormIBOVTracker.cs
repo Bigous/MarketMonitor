@@ -117,7 +117,26 @@ namespace IBOVTracker
 			StatusLabel.Text = "Carregando a carteira da B3 e as cotações...";
 			try
 			{
-				ibov = await RTDIBov.LoadRTDIBov();
+				var sources = QuoteSources.OpenTerminals;
+				bool allowLaunch = sources == QuoteSource.None;
+				if (allowLaunch)
+				{
+					var profit = new TaskDialogButton("Profit");
+					var metaTrader = new TaskDialogButton("MetaTrader 5");
+					var choice = TaskDialog.ShowDialog(this, new TaskDialogPage
+					{
+						Heading = "Qual terminal você quer abrir?",
+						Buttons = { profit, metaTrader, TaskDialogButton.Cancel },
+						AllowCancel = true,
+					});
+					if (choice != profit && choice != metaTrader)
+					{
+						StatusLabel.Text = "Nenhuma fonte de cotações selecionada.";
+						return;
+					}
+					sources = choice == profit ? QuoteSource.Profit : QuoteSource.MetaTrader;
+				}
+				ibov = await RTDIBov.LoadRTDIBov(sources, allowLaunch);
 				if (IsDisposed)
 				{
 					ibov.Dispose();

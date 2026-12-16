@@ -12,33 +12,43 @@ internal sealed class MetaTraderQuotes : IDisposable
     public DateTimeOffset SessionTime { get; private set; }
     public bool IsRegularSession { get; private set; }
 
-    public MetaTraderQuotes()
+    public MetaTraderQuotes(bool allowLaunch)
     {
-        string? terminalPath = Environment.GetEnvironmentVariable("MARKETMONITOR_MT5_TERMINAL");
-        if (string.IsNullOrWhiteSpace(terminalPath))
+        string? configuredPath = Environment.GetEnvironmentVariable("MARKETMONITOR_MT5_TERMINAL");
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var terminal in Process.GetProcessesByName("terminal64"))
         {
-            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var terminal in Process.GetProcessesByName("terminal64"))
+            using (terminal)
             {
-                using (terminal)
+                try
                 {
-                    try
-                    {
-                        if (terminal.MainModule?.FileName is string path)
-                            paths.Add(path);
-                    }
-                    catch (System.ComponentModel.Win32Exception) { }
-                    catch (InvalidOperationException) { }
+                    if (terminal.MainModule?.FileName is string path)
+                        paths.Add(path);
                 }
+                catch (System.ComponentModel.Win32Exception) { }
+                catch (InvalidOperationException) { }
             }
-
-            terminalPath = paths.Count switch
-            {
-                0 => throw new InvalidOperationException("Abra o terminal MetaTrader 5."),
-                1 => paths.Single(),
-                _ => throw new InvalidOperationException("Defina MARKETMONITOR_MT5_TERMINAL para escolher o terminal."),
-            };
         }
+
+        if (paths.Count == 0 && allowLaunch)
+        {
+            if (File.Exists(configuredPath))
+                paths.Add(configuredPath);
+            else
+                foreach (var directory in Directory.EnumerateDirectories(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)))
+                {
+                    var executable = Path.Combine(directory, "terminal64.exe");
+                    if (File.Exists(executable))
+                        paths.Add(executable);
+                }
+        }
+
+        string terminalPath = configuredPath != null && paths.Contains(configuredPath) ? configuredPath : paths.Count switch
+        {
+            0 => throw new InvalidOperationException(allowLaunch ? "Instalação do MetaTrader 5 não localizada." : "Abra o terminal MetaTrader 5."),
+            1 => paths.Single(),
+            _ => throw new InvalidOperationException("Defina MARKETMONITOR_MT5_TERMINAL para escolher o terminal."),
+        };
 
         string? python = Environment.GetEnvironmentVariable("MARKETMONITOR_MT5_PYTHON");
         if (string.IsNullOrWhiteSpace(python))
