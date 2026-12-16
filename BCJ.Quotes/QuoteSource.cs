@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace BCJ.Profit;
+namespace BCJ.Quotes;
 
 [Flags]
 public enum QuoteSource
@@ -12,11 +12,10 @@ public enum QuoteSource
 
 public static class QuoteSources
 {
-    public static QuoteSource OpenTerminals =>
-        (IsRunning("profitchart") ? QuoteSource.Profit : QuoteSource.None)
-        | (IsRunning("terminal64") ? QuoteSource.MetaTrader : QuoteSource.None);
+    public static QuoteSource OpenTerminals(IEnumerable<QuoteProviderRegistration> providers) =>
+        providers.Where(provider => provider.IsOpen()).Aggregate(QuoteSource.None, (open, provider) => open | provider.Source);
 
-    private static bool IsRunning(string name)
+    public static bool IsProcessRunning(string name)
     {
         var processes = Process.GetProcessesByName(name);
         foreach (var process in processes)

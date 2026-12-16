@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace BCJ.Profit;
+namespace BCJ.MetaTrader5;
 
 internal sealed class MetaTraderQuotes : IDisposable
 {
@@ -59,7 +59,7 @@ internal sealed class MetaTraderQuotes : IDisposable
         }
 
         using var script = new StreamReader(typeof(MetaTraderQuotes).Assembly
-            .GetManifestResourceStream("BCJ.Profit.MetaTraderQuotes.py")!);
+            .GetManifestResourceStream("BCJ.MetaTrader5.MetaTraderQuotes.py")!);
         var start = new ProcessStartInfo(python)
         {
             UseShellExecute = false,

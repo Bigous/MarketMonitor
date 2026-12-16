@@ -1,7 +1,7 @@
 using BCJ.B3;
 using System.Data;
 
-namespace BCJ.Profit
+namespace BCJ.Quotes
 {
 	public delegate void AfterUpdate(RTDIBov rtdIBov);
 	public class RTDIBov : IDisposable
@@ -125,7 +125,7 @@ namespace BCJ.Profit
 
 		#endregion
 
-		public async static Task<RTDIBov> LoadRTDIBov(QuoteSource? sources = null, bool allowLaunch = false)
+		public async static Task<RTDIBov> LoadRTDIBov(IReadOnlyList<QuoteProviderRegistration> providers, QuoteSource sources, bool allowLaunch = false)
 		{
 			var rtdibov = new RTDIBov(await IBOV.LoadIBOV());
 
@@ -208,7 +208,7 @@ namespace BCJ.Profit
 			});
 			try
 			{
-				await rtdibov.feed.StartAsync(sources ?? QuoteSources.OpenTerminals, allowLaunch);
+				await rtdibov.feed.StartAsync(providers, sources, allowLaunch);
 			}
 			catch
 			{

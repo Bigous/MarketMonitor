@@ -1,4 +1,4 @@
-﻿using BCJ.B3;
+using BCJ.B3;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BCJ.Profit
+namespace BCJ.Quotes
 {
 	public delegate void AfterUpdateStocks(RTDIbovStocks rtdIBov);
 	public class RTDIbovStocks : IDisposable
@@ -121,7 +121,7 @@ namespace BCJ.Profit
 
 		#endregion
 
-		public async static Task<RTDIbovStocks> LoadRTDIbovStocks(QuoteSource? sources = null, bool allowLaunch = false)
+		public async static Task<RTDIbovStocks> LoadRTDIbovStocks(IReadOnlyList<QuoteProviderRegistration> providers, QuoteSource sources, bool allowLaunch = false)
 		{
 			var rtdibov = new RTDIbovStocks(await IBovStocks.LoadIBOVStocks());
 
@@ -193,7 +193,7 @@ namespace BCJ.Profit
 			});
 			try
 			{
-				await rtdibov.feed.StartAsync(sources ?? QuoteSources.OpenTerminals, allowLaunch);
+				await rtdibov.feed.StartAsync(providers, sources, allowLaunch);
 			}
 			catch
 			{

@@ -1,4 +1,6 @@
 using BCJ.Profit;
+using BCJ.MetaTrader5;
+using BCJ.Quotes;
 using MaterialSkin;
 using MaterialSkin.Controls;
 using System.ComponentModel;
@@ -117,7 +119,8 @@ namespace IBOVTracker
 			StatusLabel.Text = "Carregando a carteira da B3 e as cotações...";
 			try
 			{
-				var sources = QuoteSources.OpenTerminals;
+				QuoteProviderRegistration[] providers = [ProfitQuotes.Registration, MetaTraderQuoteProvider.Registration];
+				var sources = QuoteSources.OpenTerminals(providers);
 				bool allowLaunch = sources == QuoteSource.None;
 				if (allowLaunch)
 				{
@@ -136,7 +139,7 @@ namespace IBOVTracker
 					}
 					sources = choice == profit ? QuoteSource.Profit : QuoteSource.MetaTrader;
 				}
-				ibov = await RTDIBov.LoadRTDIBov(sources, allowLaunch);
+				ibov = await RTDIBov.LoadRTDIBov(providers, sources, allowLaunch);
 				if (IsDisposed)
 				{
 					ibov.Dispose();

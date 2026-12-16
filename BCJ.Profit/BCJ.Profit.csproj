@@ -7,8 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\BCJ.B3\BCJ.B3.csproj" />
-    <EmbeddedResource Include="MetaTraderQuotes.py" />
+    <ProjectReference Include="..\BCJ.Quotes\BCJ.Quotes.csproj" />
   </ItemGroup>
 
 </Project>

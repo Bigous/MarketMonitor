@@ -23,6 +23,8 @@ The WinForms publish requires the .NET 10 Desktop Runtime. To publish WinUI for 
 
 IBOVTracker combines the [B3](https://b3.com.br) portfolio with quotes from [Profit](https://nelogica.com.br) or MetaTrader 5. Both apps use the terminal that is already open. When both are open, they try Profit RTD first and fall back to MetaTrader 5 if needed. When neither is open, the app asks which terminal to start.
 
+`BCJ.Quotes` owns the quote provider interface, fallback and tracker models. `BCJ.Profit` implements the RTD connection and `BCJ.MetaTrader5` implements the MT5 connection. Both apps register the provider factories at startup.
+
 ### Profit
 
 Open Profit with an active license that provides market data and RTD export enabled. Profit supplies the auction data and previous settlement used by the theoretical index and gap calculations.

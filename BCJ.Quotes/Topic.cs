@@ -1,4 +1,4 @@
-namespace BCJ.Profit
+namespace BCJ.Quotes
 {
 	public delegate void MapsTo(Topic x);
 

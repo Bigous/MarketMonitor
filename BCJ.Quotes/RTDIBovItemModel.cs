@@ -1,11 +1,11 @@
-﻿using BCJ.B3;
+using BCJ.B3;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace BCJ.Profit
+namespace BCJ.Quotes
 {
 	public class RTDIBovItemModel : IBOVItemModel
 	{

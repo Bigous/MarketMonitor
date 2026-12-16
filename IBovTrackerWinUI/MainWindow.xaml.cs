@@ -17,6 +17,8 @@ using Windows.Foundation.Collections;
 using CommunityToolkit.WinUI.UI.Controls;
 
 using BCJ.Profit;
+using BCJ.MetaTrader5;
+using BCJ.Quotes;
 using System.Threading;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -65,7 +67,8 @@ namespace IBovTrackerWinUI
 			statusLabel.Text = "Carregando a carteira da B3 e as cotações...";
 			try
 			{
-				var sources = QuoteSources.OpenTerminals;
+				QuoteProviderRegistration[] providers = [ProfitQuotes.Registration, MetaTraderQuoteProvider.Registration];
+				var sources = QuoteSources.OpenTerminals(providers);
 				bool allowLaunch = sources == QuoteSource.None;
 				if (allowLaunch)
 				{
@@ -85,7 +88,7 @@ namespace IBovTrackerWinUI
 					}
 					sources = choice == ContentDialogResult.Primary ? QuoteSource.Profit : QuoteSource.MetaTrader;
 				}
-				ibov = await RTDIbovStocks.LoadRTDIbovStocks(sources, allowLaunch);
+				ibov = await RTDIbovStocks.LoadRTDIbovStocks(providers, sources, allowLaunch);
 				if (closed)
 				{
 					ibov.Dispose();

@@ -42,6 +42,8 @@
   <ItemGroup>
     <ProjectReference Include="..\BCJ.B3\BCJ.B3.csproj" />
     <ProjectReference Include="..\BCJ.Profit\BCJ.Profit.csproj" />
+    <ProjectReference Include="..\BCJ.Quotes\BCJ.Quotes.csproj" />
+    <ProjectReference Include="..\BCJ.MetaTrader5\BCJ.MetaTrader5.csproj" />
   </ItemGroup>
 
   <ItemGroup>
