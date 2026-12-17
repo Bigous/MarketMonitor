@@ -5,14 +5,14 @@
             // Use IntelliSense to find out which attributes exist for C# debugging
             // Use hover for the description of the existing attributes
             // For further information visit https://github.com/OmniSharp/omnisharp-vscode/blob/master/debugger-launchjson.md
-            "name": ".NET Core Launch (console)",
+            "name": "Launch MarketMonitorUI",
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
             // If you have changed target frameworks, make sure to update the program path.
-            "program": "${workspaceFolder}/IBovTrackerWinUI/bin/x64/Debug/net10.0-windows10.0.19041.0/win-x64/IBovTrackerWinUI.dll",
+            "program": "${workspaceFolder}/MarketMonitorUI/bin/Debug/net10.0-windows/MarketMonitorUI.dll",
             "args": [],
-            "cwd": "${workspaceFolder}/IBovTrackerWinUI",
+            "cwd": "${workspaceFolder}/MarketMonitorUI",
             // For more information about the 'console' field, see https://aka.ms/VSCode-CS-LaunchJson-Console
             "console": "internalConsole",
             "stopAtEntry": false

@@ -246,7 +246,9 @@ public partial class MainWindow : Window
             : showTheoretical ? model.IBovTeorico + reference - model.WinFut : null;
         double? weighted = hasReference && showTheoretical
             ? model.IBovTeoricoPonderado + reference - model.WinFut : null;
+        GapValue.SignedValue = gap;
         GapValue.Text = gap is { } points ? Points(points) : "—";
+        WeightedGapValue.SignedValue = weighted;
         WeightedGapValue.Text = weighted is { } weightedPoints ? Points(weightedPoints) : "—";
     }
 
@@ -257,7 +259,7 @@ public partial class MainWindow : Window
         grid.IsReadOnly = true;
         grid.CanUserSortColumns = false;
         grid.Columns.Add(Column("Ativo", nameof(RTDIBovItemModel.Code)));
-        grid.Columns.Add(LiveColumn("Variação", variation, "{0:P2}"));
+        grid.Columns.Add(LiveColumn("Variação", variation, "{0:P2}", isVariation: true));
         grid.ItemsSource = rows;
     }
 
@@ -272,8 +274,8 @@ public partial class MainWindow : Window
         Portfolio.Columns.Add(LiveColumn("Preço teórico", nameof(RTDIBovItemModel.PrecoTeorico), converter: PriceDisplay));
         Portfolio.Columns.Add(LiveColumn("Cotação", nameof(RTDIBovItemModel.Cotacao), converter: PriceDisplay));
         Portfolio.Columns.Add(LiveColumn("Fechamento", nameof(RTDIBovItemModel.Fechamento), converter: PriceDisplay));
-        Portfolio.Columns.Add(LiveColumn("Var. teórica", nameof(RTDIBovItemModel.VariacaoTeorica), "{0:P2}"));
-        Portfolio.Columns.Add(LiveColumn("Variação", nameof(RTDIBovItemModel.Variacao), "{0:P2}"));
+        Portfolio.Columns.Add(LiveColumn("Var. teórica", nameof(RTDIBovItemModel.VariacaoTeorica), "{0:P2}", isVariation: true));
+        Portfolio.Columns.Add(LiveColumn("Variação", nameof(RTDIBovItemModel.Variacao), "{0:P2}", isVariation: true));
     }
 
     private static DataGridTextColumn Column(string title, string property, string? format = null) =>
@@ -289,14 +291,21 @@ public partial class MainWindow : Window
         };
 
     private static DataGridTemplateColumn LiveColumn(string title, string property, string? format = null,
-        IValueConverter? converter = null) =>
+        IValueConverter? converter = null, bool isVariation = false) =>
         new()
         {
             Header = title,
             SortMemberPath = property,
             CellTemplate = new FuncDataTemplate<RTDIBovItemModel>((_, _) =>
             {
-                var cell = new QuoteValue { Margin = new Thickness(8, 0), VerticalAlignment = VerticalAlignment.Center };
+                var cell = new QuoteValue
+                {
+                    Margin = new Thickness(8, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    IsVariation = isVariation,
+                };
+                if (isVariation)
+                    cell.Bind(QuoteValue.SignedValueProperty, new ReflectionBinding(property) { Mode = BindingMode.OneWay });
                 cell.Bind(TextBlock.TextProperty, new ReflectionBinding(property)
                 {
                     Mode = BindingMode.OneWay,

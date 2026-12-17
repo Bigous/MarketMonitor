@@ -4,7 +4,7 @@ This repository contains all the C# software made to monitor and predict stock a
 
 ## Build
 
-On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (10.0.302 or later). To open the solution in Visual Studio, use Visual Studio 2026 18.8 or later with the WinUI development tools.
+On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (10.0.302 or later).
 
 ```powershell
 dotnet build MarketMonitor.sln
@@ -14,20 +14,17 @@ Run the Avalonia desktop interface with `dotnet run --project MarketMonitorUI`. 
 
 The Avalonia workspace has a gaps view and a sortable IBOV portfolio. Resize the reference pane with the divider. Use **Destacar** to move a live grid to a separate window and **Reencaixar** to put it back. The interface coalesces pending quote updates and changes ranking positions in place. The Avalonia app polls MT5 every 250 ms between requests. Actual quote arrival still depends on the feed.
 
-Publish the WinForms app or the unpackaged WinUI app with their folder profiles.
+Publish the Avalonia app for Windows x64.
 
 ```powershell
-dotnet publish IBOVTracker/IBOVTracker.csproj -p:PublishProfile=FolderProfile
-dotnet publish IBovTrackerWinUI/IBovTrackerWinUI.csproj -p:Platform=x64 -p:PublishProfile=win10-x64
+dotnet publish MarketMonitorUI/MarketMonitorUI.csproj -c Release -r win-x64
 ```
 
-The WinForms publish requires the .NET 10 Desktop Runtime. To publish WinUI for another architecture, use the matching platform and profile (`x86` and `win10-x86`, or `arm64` and `win10-arm64`).
+## Quotes
 
-## IBOVTracker
+MarketMonitorUI combines the [B3](https://b3.com.br) portfolio with quotes from [Profit](https://nelogica.com.br) or MetaTrader 5. It uses the terminal that is already open. When both are open, it tries Profit RTD first and falls back to MetaTrader 5 if needed. When neither is open, it asks which terminal to start.
 
-IBOVTracker combines the [B3](https://b3.com.br) portfolio with quotes from [Profit](https://nelogica.com.br) or MetaTrader 5. Both apps use the terminal that is already open. When both are open, they try Profit RTD first and fall back to MetaTrader 5 if needed. When neither is open, the app asks which terminal to start.
-
-`BCJ.Quotes` owns the quote provider interface, fallback and tracker models. `BCJ.Profit` implements the RTD connection and `BCJ.MetaTrader5` implements the MT5 connection. Both apps register the provider factories at startup.
+`BCJ.Quotes` owns the quote provider interface, fallback and tracker models. `BCJ.Profit` implements the RTD connection and `BCJ.MetaTrader5` implements the MT5 connection.
 
 ### Profit
 
@@ -36,7 +33,7 @@ Open Profit with an active license that provides market data and RTD export enab
 ### MetaTrader 5
 
 1. Install 64-bit Python on Windows and run `python -m pip install MetaTrader5` in the installation or virtual environment you want the tracker to use.
-2. Open MetaTrader 5 and connect to a broker that supplies B3 symbols. Then open IBOVTracker. The status line identifies the source and shows how many portfolio components have quotes.
+2. Open MetaTrader 5 and connect to a broker that supplies B3 symbols. Then open MarketMonitorUI. The status line identifies the source and shows how many portfolio components have quotes.
 
 The tracker discovers the open `terminal64.exe` and uses `python.exe` on PATH, or the portable interpreter at `%LOCALAPPDATA%\MarketMonitor\MetaTrader5\python.exe` if present. To select a specific installation, set `MARKETMONITOR_MT5_PYTHON` or `MARKETMONITOR_MT5_TERMINAL` to the full executable path before opening the tracker. The mini-index defaults to `WIN$N` (the unadjusted continuous symbol on Clear MT5). Set `MARKETMONITOR_MT5_WIN` to your broker's equivalent when needed.
 

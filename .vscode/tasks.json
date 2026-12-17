@@ -5,48 +5,21 @@
             "label": "build",
             "command": "dotnet",
             "type": "process",
-            "args": [
-                "build",
-                "${workspaceFolder}/IBovTrackerWinUI/IBovTrackerWinUI.csproj",
-                "-p:Platform=x64",
-                "-p:WindowsPackageType=None",
-                "-p:WindowsAppSDKSelfContained=true",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary"
-            ],
+            "args": ["build", "${workspaceFolder}/MarketMonitorUI/MarketMonitorUI.csproj"],
             "problemMatcher": "$msCompile"
         },
         {
             "label": "publish",
             "command": "dotnet",
             "type": "process",
-            "args": [
-                "publish",
-                "${workspaceFolder}/IBovTrackerWinUI/IBovTrackerWinUI.csproj",
-                "-p:Platform=x64",
-                "-p:PublishProfile=win10-x64",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary"
-            ],
+            "args": ["publish", "${workspaceFolder}/MarketMonitorUI/MarketMonitorUI.csproj", "-c", "Release", "-r", "win-x64"],
             "problemMatcher": "$msCompile"
         },
         {
             "label": "watch",
             "command": "dotnet",
             "type": "process",
-            "args": [
-                "watch",
-                "run",
-                "--project",
-                "${workspaceFolder}/IBovTrackerWinUI/IBovTrackerWinUI.csproj",
-                "--launch-profile",
-                "IBovTrackerWinUI (Unpackaged)",
-                "-p:Platform=x64",
-                "-p:WindowsPackageType=None",
-                "-p:WindowsAppSDKSelfContained=true",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary"
-            ],
+            "args": ["watch", "run", "--project", "${workspaceFolder}/MarketMonitorUI/MarketMonitorUI.csproj"],
             "problemMatcher": "$msCompile"
         }
     ]
