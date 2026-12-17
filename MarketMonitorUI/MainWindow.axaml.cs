@@ -53,6 +53,10 @@ public partial class MainWindow : Window
         ConfigureRanking(MarketUp, marketUp, nameof(RTDIBovItemModel.Variacao));
         ConfigureRanking(MarketDown, marketDown, nameof(RTDIBovItemModel.Variacao));
         ConfigurePortfolio();
+        InitializeWorkspace();
+        if (Design.IsDesignMode)
+            return;
+
         try
         {
             if (File.Exists(ReferenceFile))
@@ -62,7 +66,12 @@ public partial class MainWindow : Window
         {
             B3Details.Text = "Não foi possível ler a referência da B3 salva.";
         }
-        Opened += async (_, _) => await LoadAsync();
+        Opened += async (_, _) =>
+        {
+            if (File.Exists(LayoutFile))
+                await LoadWorkspaceAsync();
+            await LoadAsync();
+        };
         Closed += (_, _) =>
         {
             closed = true;
@@ -112,7 +121,7 @@ public partial class MainWindow : Window
             Divisor.Text = $"Redutor {loaded.Reductor:N8}";
             if (loaded.UsesProfit)
                 GapInput.Text = loaded.GapWinIBov.ToString("0.##", CultureInfo.CurrentCulture);
-            CopyButton.IsEnabled = true;
+            CopyStocksItem.IsEnabled = true;
             loaded.AfterUpdate += ScheduleRefresh;
             Refresh();
         }
@@ -323,7 +332,8 @@ public partial class MainWindow : Window
         if (tracker?.QuotedContract is not { Length: 6 } contract)
             return;
 
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var owner = TopLevel.GetTopLevel(ImportB3Button) as Window ?? this;
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Selecione os boletins da B3 de derivativos e de índices",
             AllowMultiple = true,
@@ -366,11 +376,17 @@ public partial class MainWindow : Window
 
     private async Task ShowImportErrorAsync(string message)
     {
+        await ShowMessageAsync("Importação da B3", message,
+            TopLevel.GetTopLevel(ImportB3Button) as Window ?? this);
+    }
+
+    private async Task ShowMessageAsync(string title, string message, Window owner)
+    {
         if (closed)
             return;
         var dialog = new Window
         {
-            Title = "Importação da B3",
+            Title = title,
             Width = 440,
             CanResize = false,
             SizeToContent = SizeToContent.Height,
@@ -384,12 +400,16 @@ public partial class MainWindow : Window
             Spacing = 12,
             Children = { new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, close },
         };
-        await dialog.ShowDialog(this);
+        await dialog.ShowDialog(owner);
     }
 
     private async void Retry(object? sender, RoutedEventArgs args) => await LoadAsync();
-    private void ChangeTopmost(object? sender, RoutedEventArgs args) =>
-        Topmost = sender is CheckBox { IsChecked: true };
+    private void ChangeTopmost(object? sender, RoutedEventArgs args)
+    {
+        Topmost = sender is MenuItem { IsChecked: true };
+        foreach (var floating in workspaceFactory.HostWindows.OfType<Window>())
+            floating.Topmost = Topmost;
+    }
 
     private async void CopyStocks(object? sender, RoutedEventArgs args)
     {
@@ -398,50 +418,5 @@ public partial class MainWindow : Window
 
         await clipboard.SetTextAsync(string.Join(", ", model.Stocks.Select(stock => stock.Code)));
         Status.Text = "Códigos da carteira copiados.";
-    }
-
-    private void FloatPanel(object? sender, RoutedEventArgs args)
-    {
-        if (sender is not Button { Tag: string name } button ||
-            this.FindControl<ContentControl>(name) is not { Content: DataGrid grid } host)
-            return;
-
-        var title = name switch
-        {
-            "AuctionUpHost" => "Leilão · Valorização",
-            "AuctionDownHost" => "Leilão · Desvalorização",
-            "MarketUpHost" => "Mercado · Valorização",
-            "MarketDownHost" => "Mercado · Desvalorização",
-            _ => "Carteira IBOV",
-        };
-        var note = new TextBlock { Text = "Painel em janela separada.", Margin = new Thickness(8) };
-        host.Content = note;
-        button.IsEnabled = false;
-        var dock = new Button { Content = "Reencaixar", HorizontalAlignment = HorizontalAlignment.Right };
-        var layout = new DockPanel { Margin = new Thickness(12), LastChildFill = true };
-        DockPanel.SetDock(dock, Dock.Top);
-        layout.Children.Add(dock);
-        layout.Children.Add(grid);
-        var floating = new Window
-        {
-            Title = title,
-            Width = grid == Portfolio ? 920 : 360,
-            Height = 450,
-            MinWidth = 260,
-            MinHeight = 210,
-            Content = layout,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-        dock.Click += (_, _) => floating.Close();
-        floating.Closed += (_, _) =>
-        {
-            layout.Children.Remove(grid);
-            if (!closed)
-            {
-                host.Content = grid;
-                button.IsEnabled = true;
-            }
-        };
-        floating.Show(this);
     }
 }

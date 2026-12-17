@@ -12,7 +12,13 @@ dotnet build MarketMonitor.sln
 
 Run the Avalonia desktop interface with `dotnet run --project MarketMonitorUI`. The current executable targets Windows to reuse the local Profit RTD and MetaTrader 5 connections.
 
-The Avalonia workspace has a gaps view and a sortable IBOV portfolio. Resize the reference pane with the divider. Use **Destacar** to move a live grid to a separate window and **Reencaixar** to put it back. The interface coalesces pending quote updates and changes ranking positions in place. The Avalonia app polls MT5 every 250 ms between requests. Actual quote arrival still depends on the feed.
+Use the top-level **Gaps** and **Carteira IBOV** tabs to switch workspaces. The menu lists all monitoring panels and brings the selected panel forward, including panels in floating windows.
+
+Drag a panel by its tab. Drop it outside the workspace to open a floating window. Drop it on the center docking indicator to add a tab, or on a side indicator to split the destination. Drag the divider to resize a split. Use the title bar to maximize a floating window, or close it to return its panels to the main workspace.
+
+Use **Layout → Salvar layout** to save the current arrangement, including floating windows. The app loads that saved layout when it opens. **Restaurar layout salvo** reloads the snapshot, and **Voltar ao layout padrão** resets the current arrangement. Save again to keep the default arrangement for the next launch.
+
+The interface coalesces pending quote updates and changes ranking positions in place. The Avalonia app polls MT5 every 250 ms between requests. Actual quote arrival still depends on the feed.
 
 Publish the Avalonia app for Windows x64.
 
