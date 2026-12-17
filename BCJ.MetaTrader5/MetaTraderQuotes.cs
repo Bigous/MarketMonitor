@@ -102,11 +102,11 @@ internal sealed class MetaTraderQuotes : IDisposable
             bool opening = tradingDay
                 && local.TimeOfDay >= new TimeSpan(9, 45, 0) && local.TimeOfDay < new TimeSpan(10, 0, 0);
             var request = JsonSerializer.Serialize(new { codes, opening });
-            await process.StandardInput.WriteLineAsync(request.AsMemory(), timeout.Token);
-            var line = await process.StandardOutput.ReadLineAsync(timeout.Token);
+            await process.StandardInput.WriteLineAsync(request.AsMemory(), timeout.Token).ConfigureAwait(false);
+            var line = await process.StandardOutput.ReadLineAsync(timeout.Token).ConfigureAwait(false);
             if (line == null)
             {
-                var reason = await errors.WaitAsync(timeout.Token);
+                var reason = await errors.WaitAsync(timeout.Token).ConfigureAwait(false);
                 Debug.WriteLine(reason);
                 throw new InvalidOperationException(reason.Contains("No module named", StringComparison.Ordinal)
                     ? "Instale o pacote Python MetaTrader5."
@@ -142,7 +142,7 @@ internal sealed class MetaTraderQuotes : IDisposable
     }
 
     internal sealed record Quote(double? Last, double? Close, double? Theoretical, bool BookRejected, long? TickTime,
-        string? Contract, DateOnly? Expiry, string? QuoteContract)
+        string? Contract, DateOnly? Expiry, string? QuoteContract, DateOnly? ReferenceSession)
     {
         public bool IsFromSession(DateTimeOffset session) => Last is > 0 && TickTime is > 0
             && DateTimeOffset.FromUnixTimeSeconds(TickTime.Value).ToOffset(session.Offset).Date == session.Date;

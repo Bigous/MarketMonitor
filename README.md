@@ -10,6 +10,10 @@ On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotn
 dotnet build MarketMonitor.sln
 ```
 
+Run the Avalonia desktop interface with `dotnet run --project MarketMonitorUI`. The current executable targets Windows to reuse the local Profit RTD and MetaTrader 5 connections.
+
+The Avalonia workspace has a gaps view and a sortable IBOV portfolio. Resize the reference pane with the divider. Use **Destacar** to move a live grid to a separate window and **Reencaixar** to put it back. The interface coalesces pending quote updates and changes ranking positions in place. The Avalonia app polls MT5 every 250 ms between requests. Actual quote arrival still depends on the feed.
+
 Publish the WinForms app or the unpackaged WinUI app with their folder profiles.
 
 ```powershell
@@ -38,4 +42,4 @@ The tracker discovers the open `terminal64.exe` and uses `python.exe` on PATH, o
 
 The MT5 integration reads the latest trades and available daily close data. The calculated index requires quotes for every component. During the regular 09:45–10:00 São Paulo opening window, the tracker estimates indicative auction prices from the levels and volumes available in the MT5 order book. It accepts an estimate only if the price falls within the bid/ask range returned for that symbol. The status line shows coverage and the number of estimates outside that range. The calculation uses the last trade or available closing price for components with no accepted estimate. The estimate can differ from the B3 fixing when the feed provides limited depth.
 
-For a settlement-based gap in MT5 mode, enter the previous settlement of the tracked WIN expiry minus the IBOV close from the same session in the Gap field. During regular trading, the tracker displays the current gap using the IBOV reported by the feed and the latest WIN quote after both have data for the session. Adding the auction estimate leaves the closing-price lookup unchanged.
+For an official gap reference in MT5 mode, download B3's derivative price report (BVBG.187.01) and index report (BVBG.087.01) for the latest completed session from [Pesquisa por pregão](https://www.b3.com.br/pt_br/market-data-e-indices/servicos-de-dados/market-data/historico/boletins-diarios/pesquisa-por-pregao/). Select both ZIP or XML files using **Importar ajuste da B3** in Avalonia. The app subtracts the IBOV close from the settlement for the quoted WIN expiry and reuses the saved reference only when the match to the contract and session still holds. The Gap field can override that reference manually. During regular trading, the tracker uses the published IBOV and the latest WIN quote.

@@ -21,6 +21,8 @@ namespace BCJ.Quotes
 		public bool HasTheoreticalQuotes => feed?.HasTheoretical == true;
 		public bool HasLiveGap => feed?.HasLiveGap == true;
 		public string ContractSummary => feed?.ContractSummary ?? "Vencimento indisponível";
+		public string? QuotedContract => feed?.QuotedContract;
+		public DateOnly? ReferenceSession => feed?.ReferenceSession;
 
 		public double TheoreticalQuantity;
 		public double Reductor;

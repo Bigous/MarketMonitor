@@ -13,7 +13,9 @@ public sealed record QuoteUpdate(
     string Status,
     bool HasTheoretical,
     bool HasLiveGap = false,
-    string? ContractSummary = null);
+    string? ContractSummary = null,
+    string? QuotedContract = null,
+    DateOnly? ReferenceSession = null);
 
 public sealed record QuoteProviderRegistration(
     QuoteSource Source,

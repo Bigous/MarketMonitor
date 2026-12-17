@@ -70,7 +70,7 @@ def snapshot(codes, futures_symbol, include_history, opening):
         close = None
         if code != "WINFUT":
             day = tick.time // 86400 if fresh else int(time.time()) // 86400
-            cached_day, close, retry_after = previous_closes.get(symbol, (None, None, 0))
+            cached_day, close, retry_after, close_day = previous_closes.get(symbol, (None, None, 0, None))
             if cached_day != day:
                 close = None
                 retry_after = 0
@@ -85,18 +85,27 @@ def snapshot(codes, futures_symbol, include_history, opening):
         if last is not None or close is not None or theoretical is not None:
             values[code] = {"last": last, "close": close, "theoretical": theoretical,
                             "bookRejected": rejected, "tickTime": tick.time if fresh else None}
+            if code == "IBOV":
+                today = datetime.now(timezone(timedelta(hours=-3))).date()
+                tick_day = datetime.fromtimestamp(tick.time, timezone.utc).date() if fresh else None
+                reference_day = tick_day if tick_day is not None and tick_day < today else (
+                    close_day if cached_day == day else None)
+                if reference_day is not None:
+                    values[code]["referenceSession"] = reference_day.isoformat()
 
     # Spread the initial history requests across snapshots so they do not delay all quotes.
     for code, symbol, day in pending_closes[:8]:
         close = None
+        close_day = None
         bars = mt5.copy_rates_from_pos(symbol, mt5.TIMEFRAME_D1, 0, 2)
         if bars is not None:
             for bar in reversed(bars):
                 age = day - int(bar["time"]) // 86400
                 if 0 < age <= 7:
                     close = positive(float(bar["close"]))
+                    close_day = datetime.fromtimestamp(int(bar["time"]), timezone.utc).date()
                     break
-        previous_closes[symbol] = (day, close, time.monotonic() + 60)
+        previous_closes[symbol] = (day, close, time.monotonic() + 60, close_day)
         if close is not None:
             values.setdefault(code, {"last": None, "theoretical": None})["close"] = close
 

@@ -9,7 +9,10 @@ public sealed class MetaTraderQuoteProvider : IQuoteProvider
             () => new MetaTraderQuoteProvider());
 
     private MetaTraderQuotes? client;
-    public TimeSpan PollInterval => TimeSpan.FromSeconds(2);
+    public MetaTraderQuoteProvider(TimeSpan? pollInterval = null) =>
+        PollInterval = pollInterval ?? TimeSpan.FromSeconds(2);
+
+    public TimeSpan PollInterval { get; }
 
     public Task<QuoteUpdate> StartAsync(IReadOnlyCollection<Topic> topics, bool allowLaunch, CancellationToken cancellation)
     {
@@ -18,13 +21,13 @@ public sealed class MetaTraderQuoteProvider : IQuoteProvider
     }
 
     public async Task<QuoteUpdate?> ReadAsync(IReadOnlyCollection<Topic> topics, CancellationToken cancellation) =>
-        await ReadUpdateAsync(topics, cancellation);
+        await ReadUpdateAsync(topics, cancellation).ConfigureAwait(false);
 
     private async Task<QuoteUpdate> ReadUpdateAsync(IReadOnlyCollection<Topic> requested, CancellationToken cancellation)
     {
         var client = this.client ?? throw new InvalidOperationException("MetaTrader 5 desconectado.");
         var codes = requested.Select(topic => Code(topic.RtdCode)).Distinct().ToArray();
-        var quotes = await client.ReadAsync(codes, cancellation);
+        var quotes = await client.ReadAsync(codes, cancellation).ConfigureAwait(false);
 
         var stocks = codes.Where(code => code is not ("IBOV" or "WINFUT")).ToArray();
         var coverage = stocks.Count(code => quotes.TryGetValue(code, out var quote)
@@ -60,7 +63,8 @@ public sealed class MetaTraderQuoteProvider : IQuoteProvider
             };
             values.Add(topic.Id, value);
         }
-        return new QuoteUpdate(values, status, estimates > 0 && coverage == stocks.Length, liveGap, contractSummary);
+        return new QuoteUpdate(values, status, estimates > 0 && coverage == stocks.Length, liveGap, contractSummary,
+            mini?.QuoteContract, quotes.GetValueOrDefault("IBOV")?.ReferenceSession);
     }
 
     private static string Code(string rtdCode) =>

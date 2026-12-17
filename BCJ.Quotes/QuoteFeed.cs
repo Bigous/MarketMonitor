@@ -16,6 +16,8 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
     public bool HasTheoretical { get; private set; }
     public bool HasLiveGap { get; private set; }
     public string ContractSummary { get; private set; } = "Vencimento indisponível";
+    public string? QuotedContract { get; private set; }
+    public DateOnly? ReferenceSession { get; private set; }
 
     public async Task StartAsync(IEnumerable<QuoteProviderRegistration> registrations, QuoteSource sources, bool allowLaunch)
     {
@@ -90,6 +92,8 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
                             topic.LastReceivedValue = topic.RtdSubject == "DAT" ? "" : 0d;
                     IsAvailable = HasFullIndex = HasTheoretical = HasLiveGap = false;
                     ContractSummary = "Vencimento indisponível";
+                    QuotedContract = null;
+                    ReferenceSession = null;
                     string status = $"Cotações indisponíveis. {ex.Message}";
                     if (Status != status)
                     {
@@ -109,7 +113,8 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
     {
         bool changed = !IsAvailable || Status != update.Status || activeSource != source
             || HasLiveGap != update.HasLiveGap || HasTheoretical != update.HasTheoretical
-            || ContractSummary != (update.ContractSummary ?? "Vencimento indisponível");
+            || ContractSummary != (update.ContractSummary ?? "Vencimento indisponível")
+            || QuotedContract != update.QuotedContract || ReferenceSession != update.ReferenceSession;
         activeSource = source;
         foreach (var (id, value) in update.Values)
         {
@@ -128,6 +133,8 @@ internal sealed class QuoteFeed(Dictionary<int, Topic> topics, Action updated) :
         HasTheoretical = update.HasTheoretical;
         HasLiveGap = update.HasLiveGap;
         ContractSummary = update.ContractSummary ?? "Vencimento indisponível";
+        QuotedContract = update.QuotedContract;
+        ReferenceSession = update.ReferenceSession;
         Status = update.Status;
         IsAvailable = true;
         return changed;
