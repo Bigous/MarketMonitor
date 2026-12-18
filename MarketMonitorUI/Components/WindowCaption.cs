@@ -10,14 +10,17 @@ internal static class WindowCaption
 {
     public static StackPanel Buttons(Window window, Button? options = null)
     {
-        var maximize = CreateButton("□", "Maximizar", () => ToggleMaximized(window));
+        const string maximizeIcon = "M 3,3 H 13 V 13 H 3 Z";
+        const string restoreIcon = "M 5,5 V 2 H 14 V 11 H 11 M 2,5 H 11 V 14 H 2 Z";
+        var maximize = CreateButton("", "Maximizar", () => ToggleMaximized(window));
+        maximize.Content = CreateIcon(maximizeIcon);
         window.PropertyChanged += (_, change) =>
         {
             if (change.Property != Window.WindowStateProperty)
                 return;
 
             bool maximized = window.WindowState == WindowState.Maximized;
-            maximize.Content = maximized ? "❐" : "□";
+            maximize.Content = CreateIcon(maximized ? restoreIcon : maximizeIcon);
             var label = maximized ? "Restaurar" : "Maximizar";
             AutomationProperties.SetName(maximize, label);
             ToolTip.SetTip(maximize, label);
@@ -26,11 +29,25 @@ internal static class WindowCaption
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         if (options != null)
             buttons.Children.Add(options);
-        buttons.Children.Add(CreateButton("−", "Minimizar", () => window.WindowState = WindowState.Minimized));
+        var minimize = CreateButton("", "Minimizar", () => window.WindowState = WindowState.Minimized);
+        minimize.Content = CreateIcon("M 3,3 M 3,8 H 13 M 13,13");
+        buttons.Children.Add(minimize);
         buttons.Children.Add(maximize);
-        buttons.Children.Add(CreateButton("×", "Fechar", window.Close));
+        var close = CreateButton("", "Fechar", window.Close);
+        close.Content = CreateIcon("M 3,3 L 13,13 M 13,3 L 3,13");
+        buttons.Children.Add(close);
         return buttons;
     }
+
+    public static Avalonia.Controls.Shapes.Path CreateIcon(string path, double size = 12) => new()
+    {
+        Data = Geometry.Parse(path),
+        Stroke = new SolidColorBrush(Color.FromRgb(213, 224, 233)),
+        StrokeThickness = 1.2,
+        Stretch = Stretch.Uniform,
+        Width = size,
+        Height = size,
+    };
 
     public static Button CreateButton(string glyph, string label, Action? action = null)
     {

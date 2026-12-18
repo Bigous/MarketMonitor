@@ -4,11 +4,10 @@
         Title="MarketMonitor" Width="1180" Height="720" MinWidth="850" MinHeight="510"
         ClosingBehavior="OwnerWindowOnly" WindowDecorations="BorderOnly"
         Background="#101820" Foreground="#EEF5FA">
-    <Grid RowDefinitions="32,*" Margin="{Binding $parent[Window].OffScreenMargin}">
-        <Grid ColumnDefinitions="Auto,Auto,*,Auto" Background="#1A242E">
-            <Image Source="avares://MarketMonitorUI/Assets/MarketMonitor.png" Width="18" Height="18" Margin="9,0,4,0"/>
-            <Menu x:Name="TitleMenu" Grid.Column="1" VerticalAlignment="Center">
-                <MenuItem Header="☰" AutomationProperties.Name="Menu" ToolTip.Tip="Menu">
+    <Grid RowDefinitions="34,*" Margin="{Binding $parent[Window].OffScreenMargin}">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" Background="#18242E">
+            <Menu x:Name="TitleMenu" VerticalAlignment="Center">
+                <MenuItem Header="≡" AutomationProperties.Name="Menu" ToolTip.Tip="Menu">
                     <MenuItem Header="Layout">
                         <MenuItem Header="Salvar layout" Click="SaveWorkspace"/>
                         <MenuItem x:Name="RestoreLayoutItem" Header="Restaurar layout salvo" Click="RestoreWorkspace"/>
@@ -19,26 +18,34 @@
                         <MenuItem Header="Vazio" Click="EmptyWorkspace"/>
                     </MenuItem>
                     <MenuItem x:Name="PanelsMenu" Header="Painéis"/>
+                    <MenuItem Header="Barra lateral de painéis" ToggleType="CheckBox"
+                              IsChecked="{Binding #ToolRail.IsVisible, Mode=TwoWay}"/>
                     <Separator/>
                     <MenuItem x:Name="CopyStocksItem" Header="Copiar ativos" Click="CopyStocks" IsEnabled="False"/>
                     <MenuItem x:Name="TopmostItem" Header="Sempre no topo" ToggleType="CheckBox" Click="ChangeTopmost"/>
                 </MenuItem>
             </Menu>
+            <Image Source="avares://MarketMonitorUI/Assets/MarketMonitor.png" Grid.Column="1" Width="16" Height="16" Margin="10,0,4,0"/>
             <Border x:Name="MainCaption" Grid.Column="2" Background="Transparent" Padding="6,0"
                     PointerPressed="MoveMainWindow">
-                <TextBlock Text="MarketMonitor" VerticalAlignment="Center"/>
+                <TextBlock Text="MarketMonitor" FontSize="12" Foreground="#D4DFE7" VerticalAlignment="Center"/>
             </Border>
             <ContentControl x:Name="MainCaptionButtons" Grid.Column="3"/>
         </Grid>
 
-        <Grid Grid.Row="1" RowDefinitions="*,Auto" Margin="12,6,12,10" RowSpacing="6">
-            <ContentControl x:Name="WorkspaceHost"
-                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+            <Border x:Name="ToolRail" Background="#141E27" BorderBrush="#27343F" BorderThickness="0,0,1,0">
+                <StackPanel x:Name="ToolRailButtons" Margin="3,5" Spacing="2"/>
+            </Border>
+            <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="5,0,6,7" RowSpacing="6">
+                <ContentControl x:Name="WorkspaceHost"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
 
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock x:Name="Status" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Text="Verificando terminais de cotações…"/>
-                <Button x:Name="RetryButton" Grid.Column="1" Content="Tentar novamente" Click="Retry" IsVisible="False"/>
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock x:Name="Status" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="Verificando terminais de cotações…"/>
+                    <Button x:Name="RetryButton" Grid.Column="1" Content="Tentar novamente" Click="Retry" IsVisible="False"/>
+                </Grid>
             </Grid>
         </Grid>
     </Grid>

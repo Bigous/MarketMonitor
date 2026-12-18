@@ -30,11 +30,16 @@ public partial class MainWindow
     private void InitializeWorkspace()
     {
         DockSettings.CloseFloatingWindowsOnMainWindowClose = true;
-        foreach (var (id, title) in ToolCatalog.MenuEntries)
+        foreach (var (id, title, icon) in ToolCatalog.MenuEntries)
         {
             var item = new MenuItem { Header = title, Tag = id };
             item.Click += CreateMonitorPanel;
             PanelsMenu.Items.Add(item);
+
+            var button = WindowCaption.CreateButton("", title, () => OpenMonitorPanel(id));
+            button.Width = 32;
+            button.Content = WindowCaption.CreateIcon(icon, 16);
+            ToolRailButtons.Children.Add(button);
         }
         try
         {
@@ -156,6 +161,11 @@ public partial class MainWindow
         if (sender is not MenuItem { Tag: string kind } || !ToolCatalog.Contains(kind))
             return;
 
+        OpenMonitorPanel(kind);
+    }
+
+    private void OpenMonitorPanel(string kind)
+    {
         var panel = new Document { Id = $"{kind}:{Guid.NewGuid():N}" };
         InitializeTool(panel);
         workspaceFactory.Panels.Add(panel.Id, panel);
@@ -221,7 +231,7 @@ public partial class MainWindow
             var columns = workspaceFactory.Panels.Values.OfType<Document>()
                 .Where(panel => GetToolGrid(panel) != null)
                 .ToDictionary(panel => panel.Id, panel => GetToolGrid(panel)!.CaptureLayout());
-            var snapshot = new WorkspaceSnapshot(WorkspaceLayout.Capture(workspaceFactory.Root), columns, Topmost, mainPlacement.Capture());
+            var snapshot = new WorkspaceSnapshot(WorkspaceLayout.Capture(workspaceFactory.Root), columns, Topmost, mainPlacement.Capture(), ToolRail.IsVisible);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var temporaryFile = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
@@ -278,6 +288,8 @@ public partial class MainWindow
                         GetToolGrid(panel)?.RestoreLayout(saved);
             if (snapshot?.AlwaysOnTop is { } topmost)
                 SetTopmost(topmost);
+            if (snapshot?.ToolRailVisible is { } toolRailVisible)
+                ToolRail.IsVisible = toolRailVisible;
         }
         catch (Exception ex) when (IsLayoutError(ex))
         {
@@ -297,6 +309,7 @@ public partial class MainWindow
         try
         {
             ApplyWorkspace(ReadDefaultLayout());
+            ToolRail.IsVisible = true;
         }
         catch (Exception ex) when (IsLayoutError(ex))
         {
@@ -315,7 +328,7 @@ public partial class MainWindow
 
     private sealed record WorkspaceSnapshot(WorkspaceLayout Layout,
         Dictionary<string, QuoteGrid.ColumnLayout[]>? Columns = null, bool? AlwaysOnTop = null,
-        MainWindowPlacement.Snapshot? MainWindow = null);
+        MainWindowPlacement.Snapshot? MainWindow = null, bool? ToolRailVisible = null);
 
     private static QuoteGrid? GetToolGrid(Document panel) => panel.Content switch
     {
