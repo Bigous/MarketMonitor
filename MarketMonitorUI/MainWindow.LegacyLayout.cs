@@ -3,6 +3,8 @@ using Dock.Model.Avalonia;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
+using MarketMonitorUI.Components.DockableTools;
+using MarketMonitorUI.Components;
 
 namespace MarketMonitorUI;
 
@@ -83,7 +85,7 @@ public partial class MainWindow
                 return;
 
             tabs.VisibleDockables!.Remove(panel);
-            var window = factory.CreateDockWindow();
+            var window = new MonitorDockWindow();
             window.Id = nameof(IDockWindow);
             window.Layout = MainRoot(factory, panel);
             window.X = placement.X;

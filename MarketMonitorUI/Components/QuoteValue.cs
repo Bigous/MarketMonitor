@@ -5,7 +5,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 
-namespace MarketMonitorUI;
+namespace MarketMonitorUI.Components;
 
 public sealed class QuoteValue : TextBlock
 {

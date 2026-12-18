@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:MarketMonitorUI.Components"
+             x:Class="MarketMonitorUI.Components.DockableTools.ReferencesTool">
+    <Border Classes="panel" Padding="15">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="13">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="9">
+                    <TextBlock Classes="muted" Text="IBOV"/>
+                    <components:QuoteValue Grid.Column="1" x:Name="IndexValue" Text="—"/>
+                    <TextBlock Grid.Row="1" Classes="muted" Text="IBOV teórico"/>
+                    <components:QuoteValue Grid.Row="1" Grid.Column="1" x:Name="TheoreticalValue" Text="—"/>
+                    <TextBlock Grid.Row="2" Classes="muted" Text="WINFUT"/>
+                    <components:QuoteValue Grid.Row="2" Grid.Column="1" x:Name="FutureValue" Text="—"/>
+                </Grid>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="muted" Text="Gap de referência"/>
+                    <TextBox x:Name="GapInput" PlaceholderText="Pontos" TextChanged="GapChanged"/>
+                    <Button x:Name="ImportB3Button" Content="Importar ajuste da B3" Click="ImportB3" IsEnabled="False"/>
+                    <TextBlock x:Name="B3Details" Classes="muted" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="9">
+                    <TextBlock x:Name="GapLabel" Text="Gap teórico"/>
+                    <components:QuoteValue Grid.Column="1" x:Name="GapValue" FontWeight="SemiBold" Text="—"/>
+                    <TextBlock Grid.Row="1" Classes="muted" Text="Gap ponderado"/>
+                    <components:QuoteValue Grid.Row="1" Grid.Column="1" x:Name="WeightedGapValue" Text="—"/>
+                    <TextBlock Grid.Row="2" Classes="muted" Text="Em leilão"/>
+                    <components:QuoteValue Grid.Row="2" Grid.Column="1" x:Name="AuctionCount" Text="—"/>
+                    <TextBlock Grid.Row="3" Classes="muted" Text="Repr. Leilão"/>
+                    <components:QuoteValue Grid.Row="3" Grid.Column="1" x:Name="AuctionWeight" Text="—"/>
+                </Grid>
+                <Border Height="1" Background="#344957"/>
+                <TextBlock x:Name="Contract" Text="Vencimento indisponível" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

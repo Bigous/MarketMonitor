@@ -2,6 +2,8 @@ using Dock.Model.Avalonia;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
+using MarketMonitorUI.Components.DockableTools;
+using MarketMonitorUI.Components;
 
 namespace MarketMonitorUI;
 
@@ -26,7 +28,7 @@ internal sealed record WorkspaceLayout(
     }
 
     internal sealed record FloatingLayout(
-        WorkspaceLayout Layout, double X, double Y, double Width, double Height, DockWindowState State)
+        WorkspaceLayout Layout, double X, double Y, double Width, double Height, DockWindowState State, string? CustomTitle = null)
     {
         public static FloatingLayout Capture(IDockWindow window)
         {
@@ -34,7 +36,8 @@ internal sealed record WorkspaceLayout(
             if (window.Layout is not IRootDock root)
                 throw new InvalidDataException("Janela flutuante sem área de trabalho.");
 
-            return new(WorkspaceLayout.Capture(root), window.X, window.Y, window.Width, window.Height, window.WindowState);
+            return new(WorkspaceLayout.Capture(root), window.X, window.Y, window.Width, window.Height, window.WindowState,
+                (window as MonitorDockWindow)?.CustomTitle);
         }
 
         public IDockWindow Restore(Factory factory)
@@ -42,9 +45,13 @@ internal sealed record WorkspaceLayout(
             if (Layout == null || Width <= 0 || Height <= 0)
                 throw new InvalidDataException("Janela flutuante com dimensões ou layout inválidos.");
 
-            var window = factory.CreateDockWindow();
+            var window = new MonitorDockWindow { CustomTitle = CustomTitle };
+            if (!string.IsNullOrWhiteSpace(CustomTitle))
+                window.Title = CustomTitle;
             window.Id = nameof(IDockWindow);
-            window.Layout = Layout.Restore(factory);
+            var root = Layout.Restore(factory);
+            root.Window = window;
+            window.Layout = root;
             window.X = X;
             window.Y = Y;
             window.Width = Width;
@@ -78,7 +85,7 @@ internal sealed record WorkspaceLayout(
     internal enum NodeKind { Panel, Tabs, Split, Divider, Group }
 
     internal sealed record LayoutNode(
-        NodeKind Kind, string Id, double? Proportion, Orientation Orientation, LayoutItems? Items)
+        NodeKind Kind, string Id, double? Proportion, Orientation Orientation, LayoutItems? Items, string? Title = null)
     {
         public static LayoutNode Capture(IDockable node) => new(
             node switch
@@ -92,7 +99,8 @@ internal sealed record WorkspaceLayout(
             },
             node.Id, double.IsFinite(node.Proportion) ? node.Proportion : null,
             node is IProportionalDock split ? split.Orientation : Orientation.Horizontal,
-            node is IDock dock ? LayoutItems.Capture(dock) : null);
+            node is IDock dock ? LayoutItems.Capture(dock) : null,
+            node is IDocument ? node.Title : null);
 
         public IDockable Restore(Factory factory)
         {
@@ -106,6 +114,8 @@ internal sealed record WorkspaceLayout(
                 _ => throw new InvalidDataException("O layout contém um tipo de painel desconhecido."),
             };
             node.Id = Id;
+            if (node is IDocument)
+                node.Title = Title ?? "";
             if (Proportion.HasValue)
                 node.Proportion = Proportion.Value;
             if (node is IDock dock)

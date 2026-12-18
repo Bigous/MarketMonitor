@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:MarketMonitorUI"
         x:Class="MarketMonitorUI.MainWindow"
         Title="MarketMonitor" Width="1180" Height="720" MinWidth="850" MinHeight="510"
         ClosingBehavior="OwnerWindowOnly"
@@ -16,78 +15,22 @@
                         <MenuItem Header="Voltar ao layout padrão" Click="ResetWorkspace"/>
                     </MenuItem>
                     <MenuItem Header="Painéis">
-                        <MenuItem Header="Gaps" Tag="Gaps" Click="ShowMonitorPanel"/>
-                        <MenuItem Header="Carteira IBOV" Tag="Portfolio" Click="ShowMonitorPanel"/>
-                        <Separator/>
-                        <MenuItem Header="Referências" Tag="References" Click="ShowMonitorPanel"/>
-                        <MenuItem Header="Leilão · Valorização" Tag="AuctionUp" Click="ShowMonitorPanel"/>
-                        <MenuItem Header="Leilão · Desvalorização" Tag="AuctionDown" Click="ShowMonitorPanel"/>
-                        <MenuItem Header="Mercado · Valorização" Tag="MarketUp" Click="ShowMonitorPanel"/>
-                        <MenuItem Header="Mercado · Desvalorização" Tag="MarketDown" Click="ShowMonitorPanel"/>
-                    </MenuItem>
-                    <MenuItem Header="Abas principais">
-                        <MenuItem Header="Destacar ou reencaixar Gaps" Tag="Gaps" Click="ToggleWorkspaceWindow"/>
-                        <MenuItem Header="Destacar ou reencaixar Carteira IBOV" Tag="Portfolio" Click="ToggleWorkspaceWindow"/>
+                        <MenuItem Header="Carteira IBOV" Tag="Portfolio" Click="CreateMonitorPanel"/>
+                        <MenuItem Header="Referências" Tag="References" Click="CreateMonitorPanel"/>
+                        <MenuItem Header="Leilão · Valorização" Tag="AuctionUp" Click="CreateMonitorPanel"/>
+                        <MenuItem Header="Leilão · Desvalorização" Tag="AuctionDown" Click="CreateMonitorPanel"/>
+                        <MenuItem Header="Mercado · Valorização" Tag="MarketUp" Click="CreateMonitorPanel"/>
+                        <MenuItem Header="Mercado · Desvalorização" Tag="MarketDown" Click="CreateMonitorPanel"/>
                     </MenuItem>
                     <Separator/>
                     <MenuItem x:Name="CopyStocksItem" Header="Copiar ativos" Click="CopyStocks" IsEnabled="False"/>
-                    <MenuItem Header="Sempre no topo" ToggleType="CheckBox" Click="ChangeTopmost"/>
+                    <MenuItem x:Name="TopmostItem" Header="Sempre no topo" ToggleType="CheckBox" Click="ChangeTopmost"/>
                 </MenuItem>
             </Menu>
         </Grid>
 
         <ContentControl x:Name="WorkspaceHost" Grid.Row="1"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-
-        <Grid x:Name="PanelContents" IsVisible="False">
-            <Border x:Name="ReferencesPanel" Classes="panel" Padding="15">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Spacing="13">
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="9">
-                            <TextBlock Classes="muted" Text="IBOV"/>
-                            <local:QuoteValue Grid.Column="1" x:Name="IndexValue" Text="—"/>
-                            <TextBlock Grid.Row="1" Classes="muted" Text="IBOV teórico"/>
-                            <local:QuoteValue Grid.Row="1" Grid.Column="1" x:Name="TheoreticalValue" Text="—"/>
-                            <TextBlock Grid.Row="2" Classes="muted" Text="WINFUT"/>
-                            <local:QuoteValue Grid.Row="2" Grid.Column="1" x:Name="FutureValue" Text="—"/>
-                        </Grid>
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="muted" Text="Gap de referência"/>
-                            <TextBox x:Name="GapInput" PlaceholderText="Pontos" TextChanged="GapChanged"/>
-                            <Button x:Name="ImportB3Button" Content="Importar ajuste da B3" Click="ImportB3" IsEnabled="False"/>
-                            <TextBlock x:Name="B3Details" Classes="muted" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="9">
-                            <TextBlock x:Name="GapLabel" Text="Gap teórico"/>
-                            <local:QuoteValue Grid.Column="1" x:Name="GapValue" FontWeight="SemiBold" Text="—"/>
-                            <TextBlock Grid.Row="1" Classes="muted" Text="Gap ponderado"/>
-                            <local:QuoteValue Grid.Row="1" Grid.Column="1" x:Name="WeightedGapValue" Text="—"/>
-                            <TextBlock Grid.Row="2" Classes="muted" Text="Em leilão"/>
-                            <local:QuoteValue Grid.Row="2" Grid.Column="1" x:Name="AuctionCount" Text="—"/>
-                            <TextBlock Grid.Row="3" Classes="muted" Text="Repr. Leilão"/>
-                            <local:QuoteValue Grid.Row="3" Grid.Column="1" x:Name="AuctionWeight" Text="—"/>
-                        </Grid>
-                        <Border Height="1" Background="#344957"/>
-                        <TextBlock x:Name="Contract" Text="Vencimento indisponível" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
-            <DataGrid x:Name="AuctionUp"/>
-            <DataGrid x:Name="AuctionDown"/>
-            <DataGrid x:Name="MarketUp"/>
-            <DataGrid x:Name="MarketDown"/>
-            <Grid x:Name="PortfolioPanel" RowDefinitions="Auto,*" RowSpacing="10" Margin="8">
-                <WrapPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="SessionDate" Classes="muted" Margin="0,0,20,0" Text="Pregão —"/>
-                    <TextBlock x:Name="Divisor" Classes="muted" Margin="0,0,20,0" Text="Redutor —"/>
-                    <TextBlock Text="IBOV " />
-                    <local:QuoteValue x:Name="PortfolioIndexValue" Text="—"/>
-                    <TextBlock Text=" · Teórico " />
-                    <local:QuoteValue x:Name="PortfolioTheoreticalValue" Text="—"/>
-                </WrapPanel>
-                <DataGrid x:Name="Portfolio" Grid.Row="1" CanUserSortColumns="True" CanUserResizeColumns="True"/>
-            </Grid>
-        </Grid>
 
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock x:Name="Status" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"

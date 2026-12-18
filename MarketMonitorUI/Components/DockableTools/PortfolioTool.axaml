@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:MarketMonitorUI.Components"
+             x:Class="MarketMonitorUI.Components.DockableTools.PortfolioTool">
+    <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="8">
+        <WrapPanel VerticalAlignment="Center">
+            <TextBlock x:Name="SessionDate" Classes="muted" Margin="0,0,20,0" Text="Pregão —"/>
+            <TextBlock x:Name="Divisor" Classes="muted" Margin="0,0,20,0" Text="Redutor —"/>
+            <TextBlock Text="IBOV " />
+            <components:QuoteValue x:Name="PortfolioIndexValue" Text="—"/>
+            <TextBlock Text=" · Teórico " />
+            <components:QuoteValue x:Name="PortfolioTheoreticalValue" Text="—"/>
+        </WrapPanel>
+        <components:QuoteGrid x:Name="Portfolio" Grid.Row="1" CanUserSortColumns="True" CanUserResizeColumns="True"/>
+    </Grid>
+</UserControl>

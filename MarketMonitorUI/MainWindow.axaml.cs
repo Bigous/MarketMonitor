@@ -1,21 +1,14 @@
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
-using Avalonia.Data;
-using Avalonia.Data.Converters;
 using Avalonia.Interactivity;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Threading;
-using Avalonia.Platform.Storage;
-using BCJ.B3;
 using BCJ.MetaTrader5;
 using BCJ.Profit;
 using BCJ.Quotes;
+using MarketMonitorUI.Components;
+using MarketMonitorUI.Components.DockableTools;
 
 namespace MarketMonitorUI;
 
@@ -29,18 +22,7 @@ public partial class MainWindow : Window
             Create = () => new MetaTraderQuoteProvider(TimeSpan.FromMilliseconds(250)),
         },
     ];
-    private static readonly IValueConverter PriceDisplay = new FuncValueConverter<double, string>(
-        value => value > 0 ? value.ToString("N2", CultureInfo.CurrentCulture) : "—");
-
-    private readonly ObservableCollection<RTDIBovItemModel> auctionUp = [];
-    private readonly ObservableCollection<RTDIBovItemModel> auctionDown = [];
-    private readonly ObservableCollection<RTDIBovItemModel> marketUp = [];
-    private readonly ObservableCollection<RTDIBovItemModel> marketDown = [];
     private RTDIbovStocks? tracker;
-    private B3GapReference? b3Reference;
-    private static readonly string ReferenceFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "MarketMonitor", "b3-gap-reference.json");
     private bool loading;
     private bool closed;
     private int refreshPending;
@@ -48,24 +30,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        ConfigureRanking(AuctionUp, auctionUp, nameof(RTDIBovItemModel.VariacaoTeorica));
-        ConfigureRanking(AuctionDown, auctionDown, nameof(RTDIBovItemModel.VariacaoTeorica));
-        ConfigureRanking(MarketUp, marketUp, nameof(RTDIBovItemModel.Variacao));
-        ConfigureRanking(MarketDown, marketDown, nameof(RTDIBovItemModel.Variacao));
-        ConfigurePortfolio();
         InitializeWorkspace();
         if (Design.IsDesignMode)
             return;
 
-        try
-        {
-            if (File.Exists(ReferenceFile))
-                b3Reference = JsonSerializer.Deserialize<B3GapReference>(File.ReadAllText(ReferenceFile));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            B3Details.Text = "Não foi possível ler a referência da B3 salva.";
-        }
         Opened += async (_, _) =>
         {
             if (File.Exists(LayoutFile))
@@ -75,6 +43,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             closed = true;
+            DisconnectTools();
             if (tracker != null)
             {
                 tracker.AfterUpdate -= ScheduleRefresh;
@@ -116,11 +85,8 @@ public partial class MainWindow : Window
             }
 
             tracker = loaded;
-            Portfolio.ItemsSource = loaded.Stocks;
-            SessionDate.Text = $"Pregão {loaded.FromWhen:dd/MM/yyyy}";
-            Divisor.Text = $"Redutor {loaded.Reductor:N8}";
-            if (loaded.UsesProfit)
-                GapInput.Text = loaded.GapWinIBov.ToString("0.##", CultureInfo.CurrentCulture);
+            foreach (var tool in Tools())
+                LoadTool(tool, loaded);
             CopyStocksItem.IsEnabled = true;
             loaded.AfterUpdate += ScheduleRefresh;
             Refresh();
@@ -188,225 +154,55 @@ public partial class MainWindow : Window
             return;
 
         Status.Text = model.QuoteStatus;
-        bool theoretical = model.QuotesAvailable && model.HasTheoreticalQuotes;
-        IndexValue.Text = model.QuotesAvailable && model.HasFullIndex ? Points(model.IBovReal) : "—";
-        TheoreticalValue.Text = theoretical ? Points(model.IBovTeorico) : "—";
-        FutureValue.Text = model.QuotesAvailable && model.WinFut > 0 ? Points(model.WinFut) : "—";
-        AuctionCount.Text = theoretical ? model.IBovEmLeilao.ToString(CultureInfo.CurrentCulture) : "—";
-        AuctionWeight.Text = theoretical ? model.IBovReprLeilao.ToString("P2", CultureInfo.CurrentCulture) : "—";
-        Contract.Text = model.ContractSummary;
-        PortfolioIndexValue.Text = IndexValue.Text;
-        PortfolioTheoreticalValue.Text = TheoreticalValue.Text;
-        RefreshGap();
-
-        var auction = model.Stocks.Where(stock => model.QuotesAvailable &&
-            (model.UsesProfit || stock.PrecoTeorico > 0)).OrderBy(stock => stock.VariacaoTeorica).ToArray();
-        var market = model.Stocks.Where(stock => model.QuotesAvailable &&
-            (model.UsesProfit || (stock.Cotacao > 0 && stock.Fechamento > 0)))
-            .OrderBy(stock => stock.Variacao).ToArray();
-        UpdateRanking(auctionUp, auction.Reverse());
-        UpdateRanking(auctionDown, auction);
-        UpdateRanking(marketUp, market.Reverse());
-        UpdateRanking(marketDown, market);
-    }
-
-    private static void UpdateRanking(ObservableCollection<RTDIBovItemModel> view, IEnumerable<RTDIBovItemModel> order)
-    {
-        int target = 0;
-        foreach (var stock in order)
+        RTDIBovItemModel[]? auction = null;
+        RTDIBovItemModel[]? market = null;
+        foreach (var tool in Tools())
         {
-            if (target >= view.Count || !ReferenceEquals(view[target], stock))
+            switch (tool)
             {
-                int current = view.IndexOf(stock);
-                if (current >= 0)
-                    view.Move(current, target);
-                else
-                    view.Insert(target, stock);
+                case ReferencesTool references:
+                    references.Refresh();
+                    break;
+                case PortfolioTool portfolio:
+                    portfolio.Refresh(model);
+                    break;
+                case AuctionGainersTool or AuctionLosersTool when tool is RankingTool ranking:
+                    ranking.Refresh(auction ??= RankingTool.AuctionOrder(model));
+                    break;
+                case RankingTool ranking:
+                    ranking.Refresh(market ??= RankingTool.MarketOrder(model));
+                    break;
             }
-            target++;
-        }
-
-        while (view.Count > target)
-            view.RemoveAt(view.Count - 1);
-    }
-
-    private void RefreshGap()
-    {
-        if (tracker is not { } model)
-            return;
-
-        var official = b3Reference is { } saved && saved.Contract == model.QuotedContract &&
-            saved.Session == model.ReferenceSession ? saved : null;
-        ImportB3Button.IsEnabled = model.QuotedContract is { Length: 6 };
-        GapInput.PlaceholderText = official?.Gap.ToString("N2", CultureInfo.CurrentCulture) ?? "Pontos";
-        B3Details.Text = official != null
-            ? $"B3 · {official.Contract} · {official.Session:dd/MM}\nAjuste {official.Settlement:N2} · IBOV {official.IbovClose:N2}"
-            : b3Reference != null ? "Referência salva para outro contrato ou pregão." : "";
-        bool hasManual = double.TryParse(GapInput.Text, CultureInfo.CurrentCulture, out double reference)
-            && double.IsFinite(reference);
-        bool hasReference = hasManual || (string.IsNullOrWhiteSpace(GapInput.Text) && official != null);
-        if (!hasManual && official != null)
-            reference = (double)official.Gap;
-        bool live = model.HasLiveGap;
-        bool showTheoretical = model.QuotesAvailable && model.HasTheoreticalQuotes && model.WinFut > 0;
-        GapLabel.Text = live ? "Gap atual" : "Gap teórico";
-        double? gap = !hasReference ? null
-            : live ? model.IBOVUltimo + reference - model.WinFut
-            : showTheoretical ? model.IBovTeorico + reference - model.WinFut : null;
-        double? weighted = hasReference && showTheoretical
-            ? model.IBovTeoricoPonderado + reference - model.WinFut : null;
-        GapValue.SignedValue = gap;
-        GapValue.Text = gap is { } points ? Points(points) : "—";
-        WeightedGapValue.SignedValue = weighted;
-        WeightedGapValue.Text = weighted is { } weightedPoints ? Points(weightedPoints) : "—";
-    }
-
-    private static string Points(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
-
-    private static void ConfigureRanking(DataGrid grid, ObservableCollection<RTDIBovItemModel> rows, string variation)
-    {
-        grid.IsReadOnly = true;
-        grid.CanUserSortColumns = false;
-        grid.Columns.Add(Column("Ativo", nameof(RTDIBovItemModel.Code)));
-        grid.Columns.Add(LiveColumn("Variação", variation, "{0:P2}", isVariation: true));
-        grid.ItemsSource = rows;
-    }
-
-    private void ConfigurePortfolio()
-    {
-        Portfolio.IsReadOnly = true;
-        Portfolio.Columns.Add(Column("Código", nameof(RTDIBovItemModel.Code)));
-        Portfolio.Columns.Add(Column("Empresa", nameof(RTDIBovItemModel.Stock)));
-        Portfolio.Columns.Add(Column("Tipo", nameof(RTDIBovItemModel.Type)));
-        Portfolio.Columns.Add(Column("Qtd. teórica", nameof(RTDIBovItemModel.TheoreticalQuantity), "{0:N0}"));
-        Portfolio.Columns.Add(Column("Part. (%)", nameof(RTDIBovItemModel.Part), "{0:N2}"));
-        Portfolio.Columns.Add(LiveColumn("Preço teórico", nameof(RTDIBovItemModel.PrecoTeorico), converter: PriceDisplay));
-        Portfolio.Columns.Add(LiveColumn("Cotação", nameof(RTDIBovItemModel.Cotacao), converter: PriceDisplay));
-        Portfolio.Columns.Add(LiveColumn("Fechamento", nameof(RTDIBovItemModel.Fechamento), converter: PriceDisplay));
-        Portfolio.Columns.Add(LiveColumn("Var. teórica", nameof(RTDIBovItemModel.VariacaoTeorica), "{0:P2}", isVariation: true));
-        Portfolio.Columns.Add(LiveColumn("Variação", nameof(RTDIBovItemModel.Variacao), "{0:P2}", isVariation: true));
-    }
-
-    private static DataGridTextColumn Column(string title, string property, string? format = null) =>
-        new()
-        {
-            Header = title,
-            SortMemberPath = property,
-            Binding = new ReflectionBinding(property)
-            {
-                Mode = BindingMode.OneWay,
-                StringFormat = format,
-            },
-        };
-
-    private static DataGridTemplateColumn LiveColumn(string title, string property, string? format = null,
-        IValueConverter? converter = null, bool isVariation = false) =>
-        new()
-        {
-            Header = title,
-            SortMemberPath = property,
-            CellTemplate = new FuncDataTemplate<RTDIBovItemModel>((_, _) =>
-            {
-                var cell = new QuoteValue
-                {
-                    Margin = new Thickness(8, 0),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    IsVariation = isVariation,
-                };
-                if (isVariation)
-                    cell.Bind(QuoteValue.SignedValueProperty, new ReflectionBinding(property) { Mode = BindingMode.OneWay });
-                cell.Bind(TextBlock.TextProperty, new ReflectionBinding(property)
-                {
-                    Mode = BindingMode.OneWay,
-                    StringFormat = format,
-                    Converter = converter,
-                });
-                return cell;
-            }, supportsRecycling: true),
-        };
-
-    private void GapChanged(object? sender, TextChangedEventArgs args) => RefreshGap();
-
-    private async void ImportB3(object? sender, RoutedEventArgs args)
-    {
-        if (tracker?.QuotedContract is not { Length: 6 } contract)
-            return;
-
-        var owner = TopLevel.GetTopLevel(ImportB3Button) as Window ?? this;
-        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Selecione os boletins da B3 de derivativos e de índices",
-            AllowMultiple = true,
-            FileTypeFilter = [new FilePickerFileType("Boletins da B3") { Patterns = ["*.zip", "*.xml"] }],
-        });
-        if (files.Count == 0)
-            return;
-
-        var opened = new List<(string Name, Stream Content)>();
-        try
-        {
-            foreach (var file in files)
-                opened.Add((file.Name, await file.OpenReadAsync()));
-            var reference = await Task.Run(() => B3GapReference.Read(opened, contract));
-            if (closed)
-                return;
-            if (tracker?.QuotedContract != contract)
-                throw new InvalidDataException("O contrato cotado mudou durante a importação. Tente novamente.");
-            if (tracker.ReferenceSession is not { } session || reference.Session != session)
-                throw new InvalidDataException(tracker.ReferenceSession is { } expected
-                    ? $"O boletim é de {reference.Session:dd/MM/yyyy}. A cotação usa a sessão de {expected:dd/MM/yyyy}."
-                    : "Aguarde o MT5 identificar a data do fechamento de referência.");
-
-            Directory.CreateDirectory(Path.GetDirectoryName(ReferenceFile)!);
-            await File.WriteAllTextAsync(ReferenceFile, JsonSerializer.Serialize(reference));
-            b3Reference = reference;
-            GapInput.Text = "";
-            RefreshGap();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException or InvalidDataException)
-        {
-            await ShowImportErrorAsync(ex.Message);
-        }
-        finally
-        {
-            foreach (var (_, stream) in opened)
-                stream.Dispose();
         }
     }
 
-    private async Task ShowImportErrorAsync(string message)
+    private IEnumerable<Control> Tools() =>
+        workspaceFactory.Panels.Values.OfType<Dock.Model.Avalonia.Controls.Document>()
+            .Select(panel => panel.Content).OfType<Control>();
+
+    private void DisconnectTools()
     {
-        await ShowMessageAsync("Importação da B3", message,
-            TopLevel.GetTopLevel(ImportB3Button) as Window ?? this);
+        foreach (var references in Tools().OfType<ReferencesTool>())
+            references.Disconnect();
     }
 
-    private async Task ShowMessageAsync(string title, string message, Window owner)
+    private static void LoadTool(Control tool, RTDIbovStocks model)
     {
-        if (closed)
-            return;
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 440,
-            CanResize = false,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-        var close = new Button { Content = "OK", IsDefault = true, IsCancel = true };
-        close.Click += (_, _) => dialog.Close();
-        dialog.Content = new StackPanel
-        {
-            Margin = new Thickness(20),
-            Spacing = 12,
-            Children = { new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, close },
-        };
-        await dialog.ShowDialog(owner);
+        if (tool is ReferencesTool references)
+            references.Load(model);
+        else if (tool is PortfolioTool portfolio)
+            portfolio.Load(model);
     }
+
+    private Task ShowMessageAsync(string title, string message, Window owner) =>
+        closed ? Task.CompletedTask : MessageDialog.ShowAsync(title, message, owner);
 
     private async void Retry(object? sender, RoutedEventArgs args) => await LoadAsync();
-    private void ChangeTopmost(object? sender, RoutedEventArgs args)
+    private void ChangeTopmost(object? sender, RoutedEventArgs args) => SetTopmost(TopmostItem.IsChecked);
+
+    private void SetTopmost(bool topmost)
     {
-        Topmost = sender is MenuItem { IsChecked: true };
+        TopmostItem.IsChecked = Topmost = topmost;
         foreach (var floating in workspaceFactory.HostWindows.OfType<Window>())
             floating.Topmost = Topmost;
     }
