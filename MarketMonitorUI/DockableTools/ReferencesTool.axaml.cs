@@ -1,3 +1,4 @@
+using BCJ.MetaTrader5;
 using System.Globalization;
 using System.Text.Json;
 using Avalonia.Controls;
@@ -17,6 +18,9 @@ public partial class ReferencesTool : UserControl
     private RTDIbovStocks? tracker;
     private B3GapReference? b3Reference;
     private bool closed;
+    private CancellationTokenSource? gapCalculation;
+    private MetaTraderGapEstimate? estimate;
+    private string? estimatedInput;
 
     public ReferencesTool()
     {
@@ -46,6 +50,7 @@ public partial class ReferencesTool : UserControl
     {
         closed = true;
         tracker = null;
+        gapCalculation?.Cancel();
     }
 
     public void Refresh()
@@ -70,7 +75,20 @@ public partial class ReferencesTool : UserControl
 
         var official = b3Reference is { } saved && saved.Contract == model.QuotedContract &&
             saved.Session == model.ReferenceSession ? saved : null;
-        ImportB3Button.IsEnabled = model.QuotedContract is { Length: 6 };
+        ImportB3Button.IsEnabled = model.QuotedContract is { Length: 6 } && gapCalculation == null;
+        CalculateGapButton.IsEnabled = ImportB3Button.IsEnabled;
+        if (estimate is { } calculated && (calculated.Symbol != model.QuotedContract ||
+            (model.ReferenceSession is { } session && calculated.Session != session)))
+        {
+            estimate = null;
+            if (GapInput.Text == estimatedInput)
+                GapInput.Text = "";
+            estimatedInput = null;
+        }
+        EstimateDetails.Text = gapCalculation != null ? "Calculando no MetaTrader 5…"
+            : estimate is { } result ? $"Estimativa MT5 · {result.Symbol} · {result.Session:dd/MM}\nÚltimos 15 min até {result.WindowEnd:HH:mm:ss} · VWAP {result.Vwap:N2} · IBOV {result.IbovClose:N2}"
+            : "";
+        EstimateDetails.IsVisible = !string.IsNullOrEmpty(EstimateDetails.Text);
         GapInput.PlaceholderText = official?.Gap.ToString("N2", CultureInfo.CurrentCulture) ?? "Pontos";
         B3Details.Text = official != null
             ? $"B3 · {official.Contract} · {official.Session:dd/MM}\nAjuste {official.Settlement:N2} · IBOV {official.IbovClose:N2}"
@@ -96,7 +114,53 @@ public partial class ReferencesTool : UserControl
 
     private static string Points(double value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
-    private void GapChanged(object? sender, TextChangedEventArgs args) => RefreshGap();
+    private void GapChanged(object? sender, TextChangedEventArgs args)
+    {
+        if (GapInput.Text != estimatedInput)
+        {
+            estimate = null;
+            estimatedInput = null;
+        }
+        RefreshGap();
+    }
+
+    private async void CalculateGap(object? sender, RoutedEventArgs args)
+    {
+        if (tracker?.QuotedContract is not { Length: 6 } contract || gapCalculation != null)
+            return;
+
+        using var cancellation = new CancellationTokenSource();
+        gapCalculation = cancellation;
+        var originalInput = GapInput.Text;
+        RefreshGap();
+        try
+        {
+            var result = await MetaTraderGapEstimate.CalculateAsync(contract, cancellation.Token);
+            if (closed)
+                return;
+            if (tracker?.QuotedContract != contract || (tracker.ReferenceSession is { } session && result.Session != session))
+                throw new InvalidOperationException("O contrato ou pregão do cálculo não corresponde à cotação atual. Tente novamente.");
+
+            if (GapInput.Text == originalInput)
+            {
+                estimate = result;
+                estimatedInput = result.Gap.ToString("0.##", CultureInfo.CurrentCulture);
+                GapInput.Text = estimatedInput;
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or TimeoutException or JsonException)
+        {
+            if (!closed && TopLevel.GetTopLevel(this) is Window owner)
+                await MessageDialog.ShowAsync("Calcular gap", ex.Message, owner);
+        }
+        finally
+        {
+            gapCalculation = null;
+            if (!closed)
+                RefreshGap();
+        }
+    }
 
     private async void ImportB3(object? sender, RoutedEventArgs args)
     {

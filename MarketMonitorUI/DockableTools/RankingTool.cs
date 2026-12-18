@@ -20,22 +20,23 @@ internal abstract class RankingTool : QuoteGrid
 
     public void Refresh(RTDIBovItemModel[] order)
     {
-        int target = 0;
-        foreach (var stock in descending ? order.Reverse() : order)
-        {
-            if (target >= rows.Count || !ReferenceEquals(rows[target], stock))
-            {
-                int current = rows.IndexOf(stock);
-                if (current >= 0)
-                    rows.Move(current, target);
-                else
-                    rows.Insert(target, stock);
-            }
-            target++;
-        }
+        var desired = order.ToHashSet();
+        for (int index = rows.Count - 1; index >= 0; index--)
+            if (!desired.Contains(rows[index]))
+                rows.RemoveAt(index);
 
-        while (rows.Count > target)
-            rows.RemoveAt(rows.Count - 1);
+        for (int target = 0; target < order.Length; target++)
+        {
+            var stock = descending ? order[order.Length - 1 - target] : order[target];
+            if (target < rows.Count && ReferenceEquals(rows[target], stock))
+                continue;
+
+            int current = rows.IndexOf(stock);
+            // The DataGrid view handles insert/remove without resetting the whole list.
+            if (current >= 0)
+                rows.RemoveAt(current);
+            rows.Insert(target, stock);
+        }
     }
 
     public static RTDIBovItemModel[] AuctionOrder(RTDIbovStocks model) => model.Stocks

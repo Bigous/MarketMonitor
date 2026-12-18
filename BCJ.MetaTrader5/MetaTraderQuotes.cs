@@ -90,18 +90,30 @@ internal sealed class MetaTraderQuotes : IDisposable
 
     public async Task<IReadOnlyDictionary<string, Quote>> ReadAsync(IEnumerable<string> codes, CancellationToken cancellation)
     {
+        var local = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, SaoPaulo);
+        SessionTime = local;
+        bool tradingDay = local.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
+        IsRegularSession = tradingDay && local.TimeOfDay >= TimeSpan.FromHours(10)
+            && local.TimeOfDay < new TimeSpan(17, 55, 0);
+        bool opening = tradingDay
+            && local.TimeOfDay >= new TimeSpan(9, 45, 0) && local.TimeOfDay < new TimeSpan(10, 0, 0);
+        var reply = await ExchangeAsync(new { codes, opening }, TimeSpan.FromSeconds(12), cancellation).ConfigureAwait(false);
+        return reply.Quotes ?? throw new InvalidOperationException("Resposta inválida do MetaTrader 5.");
+    }
+
+    public async Task<MetaTraderGapEstimate> EstimateGapAsync(string symbol, CancellationToken cancellation)
+    {
+        var reply = await ExchangeAsync(new { estimateGap = true, symbol }, TimeSpan.FromSeconds(30), cancellation).ConfigureAwait(false);
+        return reply.Gap ?? throw new InvalidOperationException("O MetaTrader 5 não retornou a estimativa do gap.");
+    }
+
+    private async Task<Reply> ExchangeAsync(object payload, TimeSpan limit, CancellationToken cancellation)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(12));
+        timeout.CancelAfter(limit);
         try
         {
-            var local = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, SaoPaulo);
-            SessionTime = local;
-            bool tradingDay = local.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
-            IsRegularSession = tradingDay && local.TimeOfDay >= TimeSpan.FromHours(10)
-                && local.TimeOfDay < new TimeSpan(17, 55, 0);
-            bool opening = tradingDay
-                && local.TimeOfDay >= new TimeSpan(9, 45, 0) && local.TimeOfDay < new TimeSpan(10, 0, 0);
-            var request = JsonSerializer.Serialize(new { codes, opening });
+            var request = JsonSerializer.Serialize(payload);
             await process.StandardInput.WriteLineAsync(request.AsMemory(), timeout.Token).ConfigureAwait(false);
             var line = await process.StandardOutput.ReadLineAsync(timeout.Token).ConfigureAwait(false);
             if (line == null)
@@ -114,7 +126,9 @@ internal sealed class MetaTraderQuotes : IDisposable
             }
 
             var reply = JsonSerializer.Deserialize<Reply>(line, JsonOptions);
-            return reply?.Quotes ?? throw new InvalidOperationException(reply?.Error ?? "Resposta inválida do MetaTrader 5.");
+            if (reply is null || reply.Error is not null)
+                throw new InvalidOperationException(reply?.Error ?? "Resposta inválida do MetaTrader 5.");
+            return reply;
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
@@ -147,5 +161,5 @@ internal sealed class MetaTraderQuotes : IDisposable
         public bool IsFromSession(DateTimeOffset session) => Last is > 0 && TickTime is > 0
             && DateTimeOffset.FromUnixTimeSeconds(TickTime.Value).ToOffset(session.Offset).Date == session.Date;
     }
-    private sealed record Reply(Dictionary<string, Quote>? Quotes, string? Error);
+    private sealed record Reply(Dictionary<string, Quote>? Quotes, string? Error, MetaTraderGapEstimate? Gap);
 }

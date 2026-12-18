@@ -119,6 +119,56 @@ def snapshot(codes, futures_symbol, include_history, opening):
     return values
 
 
+
+def estimate_gap(symbol):
+    local = timezone(timedelta(hours=-3))
+    today = datetime.now(local).date()
+    if not mt5.symbol_select("IBOV", True) or not mt5.symbol_select(symbol, True):
+        raise RuntimeError("O MT5 não disponibilizou o IBOV ou o contrato futuro.")
+    bars = mt5.copy_rates_from_pos("IBOV", mt5.TIMEFRAME_D1, 0, 10)
+    previous = next((bar for bar in reversed(bars)
+                     if datetime.fromtimestamp(int(bar["time"]), timezone.utc).date() < today
+                     and positive(float(bar["close"]))), None) if bars is not None else None
+    if previous is None:
+        raise RuntimeError("O MT5 não retornou o fechamento do IBOV do pregão anterior.")
+    session = datetime.fromtimestamp(int(previous["time"]), timezone.utc).date()
+    if (today - session).days > 7:
+        raise RuntimeError("O fechamento do IBOV no MT5 está desatualizado.")
+
+    # Search backwards so a busy session does not require downloading all its ticks.
+    start = datetime.combine(session, datetime.min.time(), local)
+    end = start + timedelta(days=1)
+    trade_flags = mt5.TICK_FLAG_LAST | mt5.TICK_FLAG_VOLUME | mt5.TICK_FLAG_BUY | mt5.TICK_FLAG_SELL
+
+    def trades(first, last):
+        ticks = mt5.copy_ticks_range(symbol, first, last, mt5.COPY_TICKS_TRADE)
+        if ticks is None:
+            raise RuntimeError(f"Não foi possível ler os negócios de {symbol} no MT5 ({mt5.last_error()[0]}).")
+        return ticks[(ticks["last"] > 0) & (ticks["volume_real"] > 0)
+                     & ((ticks["flags"] & trade_flags) != 0)]
+
+    while end > start:
+        interval = max(start, end - timedelta(minutes=30))
+        ticks = trades(interval, end)
+        if len(ticks):
+            last_ms = int(ticks[-1]["time_msc"])
+            break
+        end = interval
+    else:
+        raise RuntimeError(f"O MT5 não retornou negócios de {symbol} em {session:%d/%m/%Y}.")
+
+    end = datetime.fromtimestamp(last_ms / 1000, local)
+    start = end - timedelta(minutes=15)
+    ticks = trades(start - timedelta(seconds=1), end + timedelta(seconds=1))
+    ticks = ticks[(ticks["time_msc"] > last_ms - 900000) & (ticks["time_msc"] <= last_ms)]
+    volume = float(ticks["volume_real"].sum())
+    if volume <= 0:
+        raise RuntimeError("O MT5 não retornou volume na janela de cálculo.")
+    vwap = float((ticks["last"] * ticks["volume_real"]).sum()) / volume
+    return {"session": session.isoformat(), "symbol": symbol, "windowEnd": end.isoformat(),
+            "vwap": vwap, "ibovClose": float(previous["close"]), "trades": len(ticks)}
+
+
 if not mt5.initialize(sys.argv[1], timeout=6000):
     print(json.dumps({"error": f"Falha ao conectar ao MetaTrader 5 ({mt5.last_error()[0]})."}), flush=True)
     sys.exit(1)
@@ -128,6 +178,9 @@ try:
     for line in sys.stdin:
         request = json.loads(line)
         try:
+            if request.get("estimateGap"):
+                print(json.dumps({"gap": estimate_gap(request["symbol"])}, allow_nan=False), flush=True)
+                continue
             if not request["opening"]:
                 for symbol in books:
                     mt5.market_book_release(symbol)

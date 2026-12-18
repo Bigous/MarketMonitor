@@ -16,7 +16,11 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="muted" Text="Gap de referência"/>
                     <TextBox x:Name="GapInput" PlaceholderText="Pontos" TextChanged="GapChanged"/>
-                    <Button x:Name="ImportB3Button" Content="Importar ajuste da B3" Click="ImportB3" IsEnabled="False"/>
+                    <WrapPanel ItemSpacing="6" LineSpacing="4">
+                        <Button x:Name="ImportB3Button" Content="Importar ajuste da B3" Click="ImportB3" IsEnabled="False"/>
+                        <Button x:Name="CalculateGapButton" Content="Calcular gap" Click="CalculateGap" IsEnabled="False"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="EstimateDetails" Classes="muted" TextWrapping="Wrap"/>
                     <TextBlock x:Name="B3Details" Classes="muted" TextWrapping="Wrap"/>
                 </StackPanel>
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="9">
