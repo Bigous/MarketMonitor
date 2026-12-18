@@ -304,6 +304,12 @@ public partial class MainWindow
         }
     }
 
+    private void EmptyWorkspace(object? sender, RoutedEventArgs args)
+    {
+        if (!changingLayout)
+            ApplyWorkspace(MainRoot(new Factory()));
+    }
+
     private static bool IsLayoutError(Exception ex) => ex is
         InvalidDataException or IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidOperationException;
 
@@ -341,6 +347,29 @@ public partial class MainWindow
             var dock = base.CreateDocumentDock();
             dock.CanCreateDocument = false;
             return dock;
+        }
+
+        public override void InitDockable(IDockable dockable, IDockable? owner)
+        {
+            base.InitDockable(dockable, owner);
+            EnsureGroupPane(dockable);
+        }
+
+        public override void CollapseDock(IDock dock)
+        {
+            EnsureGroupPane(dock);
+            base.CollapseDock(dock);
+        }
+
+        private void EnsureGroupPane(IDockable dockable)
+        {
+            if (dockable is not WorkspaceGroup group || group.VisibleDockables is { Count: > 0 })
+                return;
+
+            var pane = CreateDocumentDock();
+            pane.Id = $"{group.Id}-Empty";
+            AddDockable(group, pane);
+            group.ActiveDockable = pane;
         }
 
         public override IDockWindow CreateDockWindow() => new MonitorDockWindow();

@@ -22,6 +22,8 @@ Use **Layout → Salvar layout** to save the arrangement that opens on the next 
 
 **Voltar ao layout padrão** reloads the bundled `Layouts/default.json`. Use **Salvar layout** to make the current arrangement your startup layout.
 
+**Vazio** clears the current workspace. Empty panes display the looping `NoDocument.gif` background and remain available as drop targets.
+
 The main window and floating windows restore on their saved monitors, including their maximized state. The app fits each window inside the current work area if the display setup has changed.
 
 The interface coalesces pending quote updates and changes ranking positions in place. The Avalonia app polls MT5 every 250 ms between requests. Actual quote arrival still depends on the feed.

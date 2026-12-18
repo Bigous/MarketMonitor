@@ -1,11 +1,23 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:MarketMonitorUI.Components"
              x:Class="MarketMonitorUI.App"
              RequestedThemeVariant="Dark">
     <Application.Styles>
         <FluentTheme />
         <DockFluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <Style Selector="DocumentControl /template/ ContentControl#PART_EmptyContentHost">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="DocumentControl[HasVisibleDockables=False]">
+            <Setter Property="EmptyContentTemplate">
+                <DataTemplate>
+                    <components:EmptyDockBackground />
+                </DataTemplate>
+            </Setter>
+        </Style>
         <Style Selector="Border.panel">
             <Setter Property="Background" Value="#17232D" />
             <Setter Property="BorderBrush" Value="#2D3E4B" />

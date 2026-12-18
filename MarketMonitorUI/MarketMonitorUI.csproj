@@ -10,8 +10,10 @@
   </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets/MarketMonitor.png" />
+    <AvaloniaResource Include="Assets/NoDocument.gif" />
     <Content Include="Layouts/default.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Labs.Gif" Version="12.1.0" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.5" />

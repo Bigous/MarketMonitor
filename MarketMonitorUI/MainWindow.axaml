@@ -16,6 +16,7 @@
                         <MenuItem Header="Importar layout…" Click="ImportWorkspace"/>
                         <Separator/>
                         <MenuItem Header="Voltar ao layout padrão" Click="ResetWorkspace"/>
+                        <MenuItem Header="Vazio" Click="EmptyWorkspace"/>
                     </MenuItem>
                     <MenuItem x:Name="PanelsMenu" Header="Painéis"/>
                     <Separator/>
