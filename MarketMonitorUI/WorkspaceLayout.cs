@@ -1,8 +1,9 @@
+using System.Text.Json.Serialization;
 using Dock.Model.Avalonia;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
-using MarketMonitorUI.Components.DockableTools;
+using MarketMonitorUI.DockableTools;
 using MarketMonitorUI.Components;
 using static MarketMonitorUI.Components.DockTree;
 
@@ -99,7 +100,10 @@ internal sealed record WorkspaceLayout(
     internal enum NodeKind { Panel, Tabs, Split, Divider, Group }
 
     internal sealed record LayoutNode(
-        NodeKind Kind, string Id, double? Proportion, Orientation Orientation, LayoutItems? Items, string? Title = null)
+        [property: JsonConverter(typeof(JsonStringEnumConverter<NodeKind>))] NodeKind Kind,
+        string Id, double? Proportion,
+        [property: JsonConverter(typeof(JsonStringEnumConverter<Orientation>))] Orientation Orientation,
+        LayoutItems? Items, string? Title = null)
     {
         public static LayoutNode Capture(IDockable node) => new(
             node switch
@@ -132,7 +136,7 @@ internal sealed record WorkspaceLayout(
                 node.Title = Title ?? "";
             if (Proportion.HasValue)
                 node.Proportion = Proportion.Value;
-            if (node is IDock dock)
+            if (node is IDock dock && Kind is NodeKind.Tabs or NodeKind.Split or NodeKind.Group)
                 (Items ?? throw new InvalidDataException("Grupo de painéis sem conteúdo.")).Restore(dock, factory);
             return node;
         }

@@ -1,7 +1,8 @@
 using System.Collections.ObjectModel;
 using BCJ.Quotes;
+using MarketMonitorUI.Components;
 
-namespace MarketMonitorUI.Components.DockableTools;
+namespace MarketMonitorUI.DockableTools;
 
 internal abstract class RankingTool : QuoteGrid
 {

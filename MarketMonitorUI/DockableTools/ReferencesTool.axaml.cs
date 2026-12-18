@@ -5,8 +5,9 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using BCJ.B3;
 using BCJ.Quotes;
+using MarketMonitorUI.Components;
 
-namespace MarketMonitorUI.Components.DockableTools;
+namespace MarketMonitorUI.DockableTools;
 
 public partial class ReferencesTool : UserControl
 {

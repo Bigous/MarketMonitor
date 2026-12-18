@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Dock.Avalonia.Controls;
 using Dock.Model.Avalonia;
@@ -8,7 +9,7 @@ using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
 using Dock.Settings;
-using MarketMonitorUI.Components.DockableTools;
+using MarketMonitorUI.DockableTools;
 using MarketMonitorUI.Components;
 using static MarketMonitorUI.Components.DockTree;
 
@@ -19,21 +20,41 @@ public partial class MainWindow
     private static readonly string LayoutFile = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "MarketMonitor", "workspace-layout.json");
+    private static readonly string DefaultLayoutFile = Path.Combine(
+        Path.GetDirectoryName(typeof(MainWindow).Assembly.Location)!, "Layouts", "default.json");
+    private static readonly FilePickerFileType LayoutFileType = new("Layout do MarketMonitor") { Patterns = ["*.json"] };
     private WorkspaceFactory workspaceFactory = null!;
     private bool changingLayout;
+    private string? defaultLayoutError;
 
     private void InitializeWorkspace()
     {
         DockSettings.CloseFloatingWindowsOnMainWindowClose = true;
-        ApplyWorkspace(CreateDefaultLayout());
+        foreach (var (id, title) in ToolCatalog.MenuEntries)
+        {
+            var item = new MenuItem { Header = title, Tag = id };
+            item.Click += CreateMonitorPanel;
+            PanelsMenu.Items.Add(item);
+        }
+        try
+        {
+            ApplyWorkspace(ReadDefaultLayout());
+        }
+        catch (Exception ex) when (IsLayoutError(ex))
+        {
+            ApplyWorkspace(MainRoot(new Factory()));
+            defaultLayoutError = ex.Message;
+        }
         RestoreLayoutItem.IsEnabled = File.Exists(LayoutFile);
         Closing += (_, _) => workspaceFactory.ShuttingDown = true;
     }
 
-    private static IRootDock CreateDefaultLayout()
+    private static IRootDock ReadDefaultLayout()
     {
-        var factory = new Factory();
-        return MainRoot(factory, GapsTool.Create(factory), new Document { Id = "Portfolio" });
+        using var stream = File.OpenRead(DefaultLayoutFile);
+        var snapshot = JsonSerializer.Deserialize<WorkspaceSnapshot>(stream);
+        return snapshot?.Layout?.Restore(new Factory())
+            ?? throw new InvalidDataException("O arquivo padrão não contém um layout.");
     }
 
     private static IRootDock MainRoot(Factory factory, params IDockable[] items)
@@ -157,6 +178,38 @@ public partial class MainWindow
 
     private async void SaveWorkspace(object? sender, RoutedEventArgs args) => await SaveWorkspaceAsync(LayoutFile);
 
+    private async void ExportWorkspace(object? sender, RoutedEventArgs args)
+    {
+        if (changingLayout)
+            return;
+
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Exportar layout",
+            SuggestedFileName = "MarketMonitor-layout.json",
+            DefaultExtension = "json",
+            FileTypeChoices = [LayoutFileType],
+            ShowOverwritePrompt = true,
+        });
+        if (file?.TryGetLocalPath() is { } path)
+            await SaveWorkspaceAsync(path);
+    }
+
+    private async void ImportWorkspace(object? sender, RoutedEventArgs args)
+    {
+        if (changingLayout)
+            return;
+
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Importar layout",
+            AllowMultiple = false,
+            FileTypeFilter = [LayoutFileType],
+        });
+        if (files.Count == 1 && files[0].TryGetLocalPath() is { } path)
+            await LoadWorkspaceAsync(path);
+    }
+
     private async Task SaveWorkspaceAsync(string path)
     {
         if (changingLayout)
@@ -180,8 +233,9 @@ public partial class MainWindow
             {
                 File.Delete(temporaryFile);
             }
-            RestoreLayoutItem.IsEnabled = true;
-            Status.Text = "Layout salvo.";
+            RestoreLayoutItem.IsEnabled = File.Exists(LayoutFile);
+            Status.Text = string.Equals(path, LayoutFile, StringComparison.OrdinalIgnoreCase)
+                ? "Layout salvo." : "Layout exportado.";
         }
         catch (Exception ex) when (IsLayoutError(ex))
         {
@@ -235,14 +289,23 @@ public partial class MainWindow
         }
     }
 
-    private void ResetWorkspace(object? sender, RoutedEventArgs args)
+    private async void ResetWorkspace(object? sender, RoutedEventArgs args)
     {
-        if (!changingLayout)
-            ApplyWorkspace(CreateDefaultLayout());
+        if (changingLayout)
+            return;
+
+        try
+        {
+            ApplyWorkspace(ReadDefaultLayout());
+        }
+        catch (Exception ex) when (IsLayoutError(ex))
+        {
+            await ShowMessageAsync("Layout", $"Não foi possível abrir o layout padrão.\n{ex.Message}", this);
+        }
     }
 
     private static bool IsLayoutError(Exception ex) => ex is
-        IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidOperationException;
+        InvalidDataException or IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidOperationException;
 
     private sealed record WorkspaceSnapshot(WorkspaceLayout Layout,
         Dictionary<string, QuoteGrid.ColumnLayout[]>? Columns = null, bool? AlwaysOnTop = null,

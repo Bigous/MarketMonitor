@@ -9,7 +9,7 @@ using BCJ.MetaTrader5;
 using BCJ.Profit;
 using BCJ.Quotes;
 using MarketMonitorUI.Components;
-using MarketMonitorUI.Components.DockableTools;
+using MarketMonitorUI.DockableTools;
 
 namespace MarketMonitorUI;
 
@@ -42,6 +42,8 @@ public partial class MainWindow : Window
         {
             if (File.Exists(LayoutFile))
                 await LoadWorkspaceAsync();
+            else if (defaultLayoutError is { } error)
+                await ShowMessageAsync("Layout", $"Não foi possível abrir o layout padrão.\n{error}", this);
             await LoadAsync();
         };
         Closed += (_, _) =>

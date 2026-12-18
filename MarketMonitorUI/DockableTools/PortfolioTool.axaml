@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:components="using:MarketMonitorUI.Components"
-             x:Class="MarketMonitorUI.Components.DockableTools.PortfolioTool">
+             x:Class="MarketMonitorUI.DockableTools.PortfolioTool">
     <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="8">
         <WrapPanel VerticalAlignment="Center">
             <TextBlock x:Name="SessionDate" Classes="muted" Margin="0,0,20,0" Text="Pregão —"/>

@@ -2,8 +2,9 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using BCJ.Quotes;
+using MarketMonitorUI.Components;
 
-namespace MarketMonitorUI.Components.DockableTools;
+namespace MarketMonitorUI.DockableTools;
 
 public partial class PortfolioTool : UserControl
 {

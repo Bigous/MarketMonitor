@@ -7,7 +7,8 @@
 
 ## Avalonia and Docking
 
-- Keep the shell and layout orchestration in `MainWindow`. Put tool views and tool-specific behavior in `Components/DockableTools/`. References owns the B3 import UI and uses the shared parser. Tools share the window's quote feed.
+- Keep the shell and layout orchestration in `MainWindow`. Put tool views and tool-specific behavior in `DockableTools/`. References owns the B3 import UI and uses the shared parser. Tools share the window's quote feed.
+- Build the Panels menu from `ToolCatalog`. Keep the initial arrangement in the bundled `Layouts/default.json`, using the same format as exported layouts.
 - Use one docking tree for tools, tabs, and floating windows. Gaps is a named group in that tree. The Panels menu creates a distinct floating instance, and closing a floating window removes its tools. Left-click selects a tab and right-click opens its rename menu.
 - Keep quote presentation in `QuoteGrid` and `QuoteValue`. Preserve the 100 ms update flash, sign colors, and magnitude highlights. Apply feed updates on the UI thread and reorder ranking rows in place.
 - Keep instance IDs stable during moves and renames. Persist names, groups, column layouts, and window geometry in the layout snapshot. Retain compatibility with older snapshots. Restore normal bounds on the destination monitor before maximizing, and fit windows inside the available work area when displays change.

@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:components="using:MarketMonitorUI.Components"
-             x:Class="MarketMonitorUI.Components.DockableTools.ReferencesTool">
+             x:Class="MarketMonitorUI.DockableTools.ReferencesTool">
     <Border Classes="panel" Padding="15">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="13">

@@ -12,17 +12,12 @@
                     <MenuItem Header="Layout">
                         <MenuItem Header="Salvar layout" Click="SaveWorkspace"/>
                         <MenuItem x:Name="RestoreLayoutItem" Header="Restaurar layout salvo" Click="RestoreWorkspace"/>
+                        <MenuItem Header="Exportar layout…" Click="ExportWorkspace"/>
+                        <MenuItem Header="Importar layout…" Click="ImportWorkspace"/>
                         <Separator/>
                         <MenuItem Header="Voltar ao layout padrão" Click="ResetWorkspace"/>
                     </MenuItem>
-                    <MenuItem Header="Painéis">
-                        <MenuItem Header="Carteira IBOV" Tag="Portfolio" Click="CreateMonitorPanel"/>
-                        <MenuItem Header="Referências" Tag="References" Click="CreateMonitorPanel"/>
-                        <MenuItem Header="Leilão · Valorização" Tag="AuctionUp" Click="CreateMonitorPanel"/>
-                        <MenuItem Header="Leilão · Desvalorização" Tag="AuctionDown" Click="CreateMonitorPanel"/>
-                        <MenuItem Header="Mercado · Valorização" Tag="MarketUp" Click="CreateMonitorPanel"/>
-                        <MenuItem Header="Mercado · Desvalorização" Tag="MarketDown" Click="CreateMonitorPanel"/>
-                    </MenuItem>
+                    <MenuItem x:Name="PanelsMenu" Header="Painéis"/>
                     <Separator/>
                     <MenuItem x:Name="CopyStocksItem" Header="Copiar ativos" Click="CopyStocks" IsEnabled="False"/>
                     <MenuItem x:Name="TopmostItem" Header="Sempre no topo" ToggleType="CheckBox" Click="ChangeTopmost"/>

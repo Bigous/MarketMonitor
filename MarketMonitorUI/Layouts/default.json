@@ -1,0 +1,89 @@
+{
+  "Layout": {
+    "Id": "Main",
+    "Title": "MarketMonitor",
+    "Windows": [],
+    "Items": {
+      "ActiveIndex": 0,
+      "Children": [
+        {
+          "Kind": "Tabs",
+          "Id": "MainTabs",
+          "Items": {
+            "ActiveIndex": 0,
+            "Children": [
+              {
+                "Kind": "Group",
+                "Id": "Gaps",
+                "Title": "Gaps",
+                "Orientation": "Horizontal",
+                "Items": {
+                  "ActiveIndex": 0,
+                  "Children": [
+                    {
+                      "Kind": "Tabs",
+                      "Id": "ReferencesDock",
+                      "Proportion": 0.23,
+                      "Items": {
+                        "ActiveIndex": 0,
+                        "Children": [{ "Kind": "Panel", "Id": "References" }]
+                      }
+                    },
+                    { "Kind": "Divider", "Id": "ReferencesDivider" },
+                    {
+                      "Kind": "Split",
+                      "Id": "Rankings",
+                      "Orientation": "Vertical",
+                      "Proportion": 0.77,
+                      "Items": {
+                        "ActiveIndex": 0,
+                        "Children": [
+                          {
+                            "Kind": "Split",
+                            "Id": "AuctionRankings",
+                            "Orientation": "Horizontal",
+                            "Items": {
+                              "ActiveIndex": 0,
+                              "Children": [
+                                { "Kind": "Tabs", "Id": "AuctionUpDock", "Items": {
+                                  "ActiveIndex": 0, "Children": [{ "Kind": "Panel", "Id": "AuctionUp" }]
+                                } },
+                                { "Kind": "Divider", "Id": "AuctionDivider" },
+                                { "Kind": "Tabs", "Id": "AuctionDownDock", "Items": {
+                                  "ActiveIndex": 0, "Children": [{ "Kind": "Panel", "Id": "AuctionDown" }]
+                                } }
+                              ]
+                            }
+                          },
+                          { "Kind": "Divider", "Id": "RankingsDivider" },
+                          {
+                            "Kind": "Split",
+                            "Id": "MarketRankings",
+                            "Orientation": "Horizontal",
+                            "Items": {
+                              "ActiveIndex": 0,
+                              "Children": [
+                                { "Kind": "Tabs", "Id": "MarketUpDock", "Items": {
+                                  "ActiveIndex": 0, "Children": [{ "Kind": "Panel", "Id": "MarketUp" }]
+                                } },
+                                { "Kind": "Divider", "Id": "MarketDivider" },
+                                { "Kind": "Tabs", "Id": "MarketDownDock", "Items": {
+                                  "ActiveIndex": 0, "Children": [{ "Kind": "Panel", "Id": "MarketDown" }]
+                                } }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              { "Kind": "Panel", "Id": "Portfolio" }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

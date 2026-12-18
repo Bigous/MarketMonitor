@@ -3,7 +3,7 @@ using Dock.Model.Avalonia;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
-using MarketMonitorUI.Components.DockableTools;
+using MarketMonitorUI.DockableTools;
 using MarketMonitorUI.Components;
 
 namespace MarketMonitorUI;

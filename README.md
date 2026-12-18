@@ -18,7 +18,9 @@ All tabs and panels share the same layout. Drag a ranking out of **Gaps** to mak
 
 Drag a panel by its tab. Drop it outside the workspace to open a floating window. Drop it on the center docking indicator to add a tab, or on a side indicator to split the destination. Drag the divider to resize a split. Use the title bar to maximize a floating window.
 
-Use **Layout → Salvar layout** to save the current arrangement, including tool instances, custom names, column sizes and order, and floating windows. The app loads that saved layout when it opens. **Restaurar layout salvo** reloads the snapshot, and **Voltar ao layout padrão** resets the current arrangement. Save again to keep the default arrangement for the next launch.
+Use **Layout → Salvar layout** to save the arrangement that opens on the next launch. **Restaurar layout salvo** reloads that snapshot. **Exportar layout…** saves a copy to a JSON file you choose, and **Importar layout…** applies the selected file to the current session. Layouts include tool instances, custom names, column sizes and order, and floating windows.
+
+**Voltar ao layout padrão** reloads the bundled `Layouts/default.json`. Use **Salvar layout** to make the current arrangement your startup layout.
 
 The main window and floating windows restore on their saved monitors, including their maximized state. The app fits each window inside the current work area if the display setup has changed.
 

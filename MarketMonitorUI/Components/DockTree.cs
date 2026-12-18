@@ -1,6 +1,6 @@
 using Dock.Model.Controls;
 using Dock.Model.Core;
-using MarketMonitorUI.Components.DockableTools;
+using MarketMonitorUI.DockableTools;
 
 namespace MarketMonitorUI.Components;
 

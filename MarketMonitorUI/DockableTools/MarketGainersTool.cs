@@ -1,5 +1,5 @@
 using BCJ.Quotes;
 
-namespace MarketMonitorUI.Components.DockableTools;
+namespace MarketMonitorUI.DockableTools;
 
 internal sealed class MarketGainersTool() : RankingTool(nameof(RTDIBovItemModel.Variacao), descending: true);
