@@ -17,6 +17,9 @@ namespace MarketMonitorUI.Components;
 
 internal static class FloatingDockWindow
 {
+    private const double CaptionHeight = 24;
+    private const double CaptionIconScale = 0.7;
+
     public static IHostWindow Create(bool topmost, Action onClosed)
     {
         var host = new HostWindow
@@ -24,6 +27,7 @@ internal static class FloatingDockWindow
             Title = "MarketMonitor",
             Topmost = topmost,
             WindowDecorations = WindowDecorations.BorderOnly,
+            ExtendClientAreaToDecorationsHint = true,
             WindowStartupLocation = WindowStartupLocation.Manual,
         };
         host.Closed += (_, _) => Dispatcher.UIThread.Post(onClosed);
@@ -32,7 +36,7 @@ internal static class FloatingDockWindow
             if (root == null)
                 return new Border();
 
-            var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var title = new TextBlock { Classes = { "floatingCaptionText" }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             title.Bind(TextBlock.TextProperty, new ReflectionBinding(nameof(Window.Title)) { Source = host });
             var caption = new Border
             {
@@ -56,15 +60,16 @@ internal static class FloatingDockWindow
                     args.Handled = host.TryBeginMoveDrag(args, WindowDragDockScope.FullWindow);
                 }
             };
-            var options = WindowCaption.CreateButton("⚙", "Opções da janela");
+            var options = WindowCaption.CreateButton("\u2699\uFE0E", "Opções da janela");
+            //options.FontSize *= CaptionIconScale;
             options.Click += (_, _) => OpenOptions(options);
             caption.ContextRequested += (_, args) =>
             {
                 args.Handled = true;
                 OpenOptions(caption);
             };
-            var buttons = WindowCaption.Buttons(host, options);
-            var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { caption, buttons } };
+            var buttons = WindowCaption.Buttons(host, options, CaptionHeight, CaptionIconScale);
+            var header = new Grid { Classes = { "floatingCaption" }, ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { caption, buttons } };
             Grid.SetColumn(buttons, 1);
 
             var dock = new DockControl { Layout = root };
@@ -130,7 +135,7 @@ internal static class FloatingDockWindow
             Grid.SetRow(dock, 1);
             var chrome = new Grid
             {
-                RowDefinitions = new RowDefinitions("32,*"),
+                RowDefinitions = { new RowDefinition(CaptionHeight, GridUnitType.Pixel), new RowDefinition(1, GridUnitType.Star) },
                 Children = { header, dock },
             };
             chrome.Bind(Border.MarginProperty, new ReflectionBinding(nameof(HostWindow.WindowDecorationMargin)) { Source = host });

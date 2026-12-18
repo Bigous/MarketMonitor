@@ -32,7 +32,7 @@ public partial class MainWindow
         DockSettings.CloseFloatingWindowsOnMainWindowClose = true;
         foreach (var (id, title, icon) in ToolCatalog.MenuEntries)
         {
-            var item = new MenuItem { Header = title, Tag = id };
+            var item = new MenuItem { Header = title, Tag = id, Icon = WindowCaption.CreateIcon(icon, 16) };
             item.Click += CreateMonitorPanel;
             PanelsMenu.Items.Add(item);
 
@@ -65,7 +65,6 @@ public partial class MainWindow
     private static IRootDock MainRoot(Factory factory, params IDockable[] items)
     {
         var tabs = Tabs(factory, "MainTabs", items);
-        tabs.IsCollapsable = false;
         var root = factory.CreateRootDock();
         root.Id = "Main";
         root.Title = "MarketMonitor";
@@ -115,11 +114,7 @@ public partial class MainWindow
                 "PortfolioGroup" => "Carteira IBOV",
                 _ => "Grupo de painéis",
             }) : group.Title;
-            group.IsCollapsable = false;
-            group.CanClose = false;
         }
-        foreach (var tabs in Descendants(layout).OfType<IDocumentDock>().Where(dock => dock.Id == "MainTabs"))
-            tabs.IsCollapsable = false;
 
         var factory = new WorkspaceFactory(layout, documents.Cast<IDockable>().Concat(groups).ToDictionary(panel => panel.Id))
         {
@@ -145,6 +140,7 @@ public partial class MainWindow
                 foreach (var (window, _) in windowStates)
                     FloatingMonitorPlacement.Restore(window, Screens);
             factory.InitLayout(layout);
+            factory.CollapseEmptyPanes();
             if (windowStates != null)
                 foreach (var (window, state) in windowStates)
                     window.Host?.SetWindowState(state);
@@ -181,7 +177,7 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(panel.Title))
             panel.Title = title;
         panel.Content = content;
-        panel.CanClose = false;
+        panel.CanClose = true;
         if (tracker is { } model)
             LoadTool(content, model);
     }
@@ -231,7 +227,7 @@ public partial class MainWindow
             var columns = workspaceFactory.Panels.Values.OfType<Document>()
                 .Where(panel => GetToolGrid(panel) != null)
                 .ToDictionary(panel => panel.Id, panel => GetToolGrid(panel)!.CaptureLayout());
-            var snapshot = new WorkspaceSnapshot(WorkspaceLayout.Capture(workspaceFactory.Root), columns, Topmost, mainPlacement.Capture(), ToolRail.IsVisible);
+            var snapshot = new WorkspaceSnapshot(WorkspaceLayout.Capture(workspaceFactory.Root), columns, Topmost, mainPlacement.Capture(), ToolRail.IsVisible, LightThemeItem.IsChecked ? "Light" : "Dark");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var temporaryFile = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
@@ -290,6 +286,8 @@ public partial class MainWindow
                 SetTopmost(topmost);
             if (snapshot?.ToolRailVisible is { } toolRailVisible)
                 ToolRail.IsVisible = toolRailVisible;
+            if (snapshot?.Theme is { } theme)
+                SetTheme(theme);
         }
         catch (Exception ex) when (IsLayoutError(ex))
         {
@@ -328,7 +326,7 @@ public partial class MainWindow
 
     private sealed record WorkspaceSnapshot(WorkspaceLayout Layout,
         Dictionary<string, QuoteGrid.ColumnLayout[]>? Columns = null, bool? AlwaysOnTop = null,
-        MainWindowPlacement.Snapshot? MainWindow = null, bool? ToolRailVisible = null);
+        MainWindowPlacement.Snapshot? MainWindow = null, bool? ToolRailVisible = null, string? Theme = null);
 
     private static QuoteGrid? GetToolGrid(Document panel) => panel.Content switch
     {
@@ -364,25 +362,35 @@ public partial class MainWindow
 
         public override void InitDockable(IDockable dockable, IDockable? owner)
         {
+            if (dockable is IDock and not IRootDock)
+                dockable.IsCollapsable = true;
+            if (dockable is WorkspaceGroup)
+                dockable.CanClose = true;
             base.InitDockable(dockable, owner);
-            EnsureGroupPane(dockable);
         }
 
         public override void CollapseDock(IDock dock)
         {
-            EnsureGroupPane(dock);
             base.CollapseDock(dock);
+            if (!ShuttingDown && Root.VisibleDockables is null or { Count: 0 })
+                EnsureDropTarget();
         }
 
-        private void EnsureGroupPane(IDockable dockable)
+        public override void RemoveDockable(IDockable dockable, bool collapse)
         {
-            if (dockable is not WorkspaceGroup group || group.VisibleDockables is { Count: > 0 })
-                return;
+            base.RemoveDockable(dockable, collapse);
+            Dispatcher.UIThread.Post(PruneClosedTools, DispatcherPriority.Background);
+        }
 
-            var pane = CreateDocumentDock();
-            pane.Id = $"{group.Id}-Empty";
-            AddDockable(group, pane);
-            group.ActiveDockable = pane;
+        public void CollapseEmptyPanes()
+        {
+            var empty = Descendants(Root, includeWindows: true).OfType<IDock>()
+                .Where(dock => dock is not IRootDock && dock.VisibleDockables is null or { Count: 0 })
+                .Reverse().ToArray();
+            foreach (var dock in empty)
+                if (dock.Owner is IDock owner && owner.VisibleDockables?.Contains(dock) == true)
+                    CollapseDock(dock);
+            EnsureDropTarget();
         }
 
         public override IDockWindow CreateDockWindow() => new MonitorDockWindow();
@@ -406,8 +414,8 @@ public partial class MainWindow
                 Id = $"Group-{Guid.NewGuid():N}",
                 Title = (window as MonitorDockWindow)?.CustomTitle ?? "Grupo de painéis",
                 Orientation = Orientation.Horizontal,
-                CanClose = false,
-                IsCollapsable = false,
+                CanClose = true,
+                IsCollapsable = true,
                 VisibleDockables = content,
                 ActiveDockable = layout.ActiveDockable,
             };
@@ -489,19 +497,22 @@ public partial class MainWindow
             }
         }
 
-        public IDocumentDock GetMainTabs()
+        public IDocumentDock GetMainTabs() =>
+            Descendants(Root, includeGroupContent: false).OfType<IDocumentDock>().FirstOrDefault()
+            ?? CreateMainTabs();
+
+        private void EnsureDropTarget()
         {
-            var target = Descendants(Root, includeGroupContent: false).OfType<IDocumentDock>()
-                .FirstOrDefault(dock => dock.Id == "MainTabs")
-                ?? Descendants(Root, includeGroupContent: false).OfType<IDocumentDock>().FirstOrDefault();
-            if (target == null)
-            {
-                target = CreateDocumentDock();
-                target.Id = "MainTabs";
-                target.IsCollapsable = false;
-                AddDockable(Root, target);
-                Root.ActiveDockable = target;
-            }
+            if (Root.VisibleDockables is null or { Count: 0 })
+                CreateMainTabs();
+        }
+
+        private IDocumentDock CreateMainTabs()
+        {
+            var target = CreateDocumentDock();
+            target.Id = "MainTabs";
+            AddDockable(Root, target);
+            Root.ActiveDockable = target;
             return target;
         }
     }

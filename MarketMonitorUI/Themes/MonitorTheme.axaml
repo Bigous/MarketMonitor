@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="MonitorTitleStart">#241</Color>
+    <Color x:Key="MonitorTitleEnd">#102005</Color>
+    <LinearGradientBrush x:Key="MonitorTitleBackground" StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Color="{StaticResource MonitorTitleStart}" Offset="0" />
+        <GradientStop Color="{StaticResource MonitorTitleEnd}" Offset="1" />
+    </LinearGradientBrush>
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="MonitorSurface">#F7FAF5</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorText">#202A1C</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorPanel">#EEF4EA</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorBorder">#BACAB3</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorMuted">#52654B</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorRail">#E7EFE3</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorRailBorder">#BFCDB9</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorDivider">#B9C9B2</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorIcon">#344832</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorCaptionText">#EDF4E9</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteUp">#166435</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteDown">#A1262D</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteFlash">#946000</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteLarge">#FFF0BE</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorSelection">#102005</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorSelectionText">#FFFFFF</SolidColorBrush>
+            <Color x:Key="SystemAccentColor">#102005</Color>
+            <StaticResource x:Key="DockApplicationAccentBrushHigh" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockApplicationAccentBrushMed" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockApplicationAccentBrushIndicator" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockThemeAccentBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedHoveredBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockApplicationAccentForegroundBrush" ResourceKey="MonitorSelectionText" />
+            <StaticResource x:Key="DockDocumentTabSelectedForegroundBrush" ResourceKey="MonitorSelectionText" />
+            <StaticResource x:Key="DockTabSelectedForegroundBrush" ResourceKey="MonitorSelectionText" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="MonitorSurface">#101820</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorText">#EEF5FA</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorPanel">#17232D</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorBorder">#2D3E4B</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorMuted">#A5B7C5</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorRail">#141E27</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorRailBorder">#27343F</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorDivider">#344957</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorIcon">#D5E0E9</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorCaptionText">#EDF4E9</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteUp">#81D9A4</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteDown">#FF9B9B</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteFlash">#FFD447</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorQuoteLarge">#53441F</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorSelection">#241</SolidColorBrush>
+            <SolidColorBrush x:Key="MonitorSelectionText">#FFFFFF</SolidColorBrush>
+            <Color x:Key="SystemAccentColor">#241</Color>
+            <StaticResource x:Key="DockApplicationAccentBrushHigh" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockApplicationAccentBrushMed" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockApplicationAccentBrushIndicator" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockThemeAccentBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedHoveredBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" ResourceKey="MonitorSelection" />
+            <StaticResource x:Key="DockApplicationAccentForegroundBrush" ResourceKey="MonitorSelectionText" />
+            <StaticResource x:Key="DockDocumentTabSelectedForegroundBrush" ResourceKey="MonitorSelectionText" />
+            <StaticResource x:Key="DockTabSelectedForegroundBrush" ResourceKey="MonitorSelectionText" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

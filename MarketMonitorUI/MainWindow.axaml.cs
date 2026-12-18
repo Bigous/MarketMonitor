@@ -1,3 +1,4 @@
+using Avalonia.Styling;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -56,6 +57,21 @@ public partial class MainWindow : Window
                 tracker.Dispose();
             }
         };
+    }
+
+    private void ChangeTheme(object? sender, RoutedEventArgs args)
+    {
+        if (sender is MenuItem { Tag: string theme })
+            SetTheme(theme);
+    }
+
+    private void SetTheme(string theme)
+    {
+        bool light = theme == "Light";
+        LightThemeItem.IsChecked = light;
+        DarkThemeItem.IsChecked = !light;
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
     }
 
     private void MoveMainWindow(object? sender, PointerPressedEventArgs args)

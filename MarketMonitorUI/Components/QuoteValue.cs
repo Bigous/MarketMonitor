@@ -9,15 +9,6 @@ namespace MarketMonitorUI.Components;
 
 public sealed class QuoteValue : TextBlock
 {
-    private static readonly IBrush Normal = new SolidColorBrush(Color.Parse("#EEF5FA"));
-    private static readonly IBrush Highlight = new SolidColorBrush(Color.Parse("#FFD447"));
-    private static readonly IBrush Positive = new SolidColorBrush(Color.Parse("#81D9A4"));
-    private static readonly IBrush Negative = new SolidColorBrush(Color.Parse("#FF9B9B"));
-    private static readonly IBrush LargeMove = new SolidColorBrush(Color.Parse("#53441F"));
-    private static readonly Animation NeutralFade = CreateFade(Normal);
-    private static readonly Animation PositiveFade = CreateFade(Positive);
-    private static readonly Animation NegativeFade = CreateFade(Negative);
-
     public static readonly StyledProperty<double?> SignedValueProperty =
         AvaloniaProperty.Register<QuoteValue, double?>(nameof(SignedValue));
 
@@ -29,12 +20,12 @@ public sealed class QuoteValue : TextBlock
 
     public bool IsVariation { get; init; }
 
-    private static Animation CreateFade(IBrush target) => new()
+    private static Animation CreateFade(IBrush highlight, IBrush target) => new()
     {
         Duration = TimeSpan.FromMilliseconds(100),
         Children =
         {
-            new KeyFrame { Cue = new Cue(0), Setters = { new Setter(ForegroundProperty, Highlight) } },
+            new KeyFrame { Cue = new Cue(0), Setters = { new Setter(ForegroundProperty, highlight) } },
             new KeyFrame { Cue = new Cue(1), Setters = { new Setter(ForegroundProperty, target) } },
         },
     };
@@ -42,23 +33,28 @@ public sealed class QuoteValue : TextBlock
     private CancellationTokenSource? activeFade;
     private object? lastContext;
     private string? lastText;
-    private Animation fade = NeutralFade;
-
-    public QuoteValue() => Foreground = Normal;
+    public QuoteValue() => ActualThemeVariantChanged += (_, _) =>
+    {
+        StopFade();
+        UpdateAccent();
+    };
 
     private void UpdateAccent()
     {
-        var value = SignedValue;
-        var color = value < 0 ? Negative : IsVariation && value > 0 ? Positive : Normal;
-        Foreground = color;
-        Background = IsVariation && (value is < -0.05 or > 0.05) ? LargeMove : null;
-        var nextFade = color == Negative ? NegativeFade : color == Positive ? PositiveFade : NeutralFade;
-        if (fade != nextFade)
-        {
-            fade = nextFade;
-            if (activeFade != null)
-                Animate();
-        }
+        Foreground = GetThemeBrush(ForegroundKey);
+        Background = IsVariation && (SignedValue is < -0.05 or > 0.05) ? GetThemeBrush("MonitorQuoteLarge") : null;
+    }
+
+    private string ForegroundKey => SignedValue < 0 ? "MonitorQuoteDown" :
+        IsVariation && SignedValue > 0 ? "MonitorQuoteUp" : "MonitorText";
+
+    private IBrush? GetThemeBrush(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out var value) ? value as IBrush : null;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UpdateAccent();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -78,6 +74,7 @@ public sealed class QuoteValue : TextBlock
         }
         else if (change.Property == SignedValueProperty)
         {
+            StopFade();
             UpdateAccent();
         }
     }
@@ -95,11 +92,13 @@ public sealed class QuoteValue : TextBlock
     private async void Animate()
     {
         StopFade();
+        if (GetThemeBrush("MonitorQuoteFlash") is not { } highlight || GetThemeBrush(ForegroundKey) is not { } target)
+            return;
         using var animation = new CancellationTokenSource();
         activeFade = animation;
         try
         {
-            await fade.RunAsync(this, animation.Token);
+            await CreateFade(highlight, target).RunAsync(this, animation.Token);
         }
         catch (OperationCanceledException) when (animation.IsCancellationRequested) { }
         finally

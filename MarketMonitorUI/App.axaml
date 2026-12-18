@@ -1,8 +1,16 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dock="using:Dock.Avalonia.Controls"
              xmlns:components="using:MarketMonitorUI.Components"
              x:Class="MarketMonitorUI.App"
              RequestedThemeVariant="Dark">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://MarketMonitorUI/Themes/MonitorTheme.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
     <Application.Styles>
         <FluentTheme />
         <DockFluentTheme />
@@ -18,14 +26,33 @@
                 </DataTemplate>
             </Setter>
         </Style>
+        <Style Selector="dock|DocumentTabStripItem:selected, dock|ToolTabStripItem:selected">
+            <Setter Property="Background" Value="{DynamicResource MonitorSelection}" />
+            <Setter Property="Foreground" Value="{DynamicResource MonitorSelectionText}" />
+        </Style>
+        <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+            <Setter Property="Fill" Value="{DynamicResource MonitorSelection}" />
+        </Style>
+        <Style Selector="Path.monitorIcon">
+            <Setter Property="Stroke" Value="{DynamicResource MonitorIcon}" />
+        </Style>
+        <Style Selector="Grid.floatingCaption">
+            <Setter Property="Background" Value="{DynamicResource MonitorTitleBackground}" />
+        </Style>
+        <Style Selector="TextBlock.floatingCaptionText">
+            <Setter Property="Foreground" Value="{DynamicResource MonitorCaptionText}" />
+        </Style>
+        <Style Selector="Path.captionIcon">
+            <Setter Property="Stroke" Value="{DynamicResource MonitorCaptionText}" />
+        </Style>
         <Style Selector="Border.panel">
-            <Setter Property="Background" Value="#17232D" />
-            <Setter Property="BorderBrush" Value="#2D3E4B" />
+            <Setter Property="Background" Value="{DynamicResource MonitorPanel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource MonitorBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
         <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="#A5B7C5" />
+            <Setter Property="Foreground" Value="{DynamicResource MonitorMuted}" />
         </Style>
         <Style Selector="TextBlock.section">
             <Setter Property="FontSize" Value="15" />
