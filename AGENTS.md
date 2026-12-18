@@ -5,6 +5,13 @@
 - `MarketMonitor.sln` contains the Avalonia desktop app in `MarketMonitorUI/` and its libraries. The app icon lives in `MarketMonitorUI/Assets/`. Shared icon artwork lives in `Resources/`.
 - `BCJ.B3/` owns Ibovespa portfolio models and B3 gap reference import. `BCJ.Quotes/` owns quote contracts and provider selection. Keep Profit RTD/COM code in `BCJ.Profit/` and the MetaTrader 5 integration, including its embedded Python bridge, in `BCJ.MetaTrader5/`.
 
+## Avalonia and Docking
+
+- Keep the shell and layout orchestration in `MainWindow`. Put tool views and tool-specific behavior in `Components/DockableTools/`. References owns the B3 import UI and uses the shared parser. Tools share the window's quote feed.
+- Use one docking tree for tools, tabs, and floating windows. Gaps is a named group in that tree. The Panels menu creates a distinct floating instance, and closing a floating window removes its tools. Left-click selects a tab and right-click opens its rename menu.
+- Keep quote presentation in `QuoteGrid` and `QuoteValue`. Preserve the 100 ms update flash, sign colors, and magnitude highlights. Apply feed updates on the UI thread and reorder ranking rows in place.
+- Keep instance IDs stable during moves and renames. Persist names, groups, column layouts, and window geometry in the layout snapshot. Retain compatibility with older snapshots. Restore normal bounds on the destination monitor before maximizing, and fit windows inside the available work area when displays change.
+
 ## Build and Run
 
 Use Windows and the .NET 10 SDK selected by `global.json`.
@@ -22,6 +29,8 @@ Use four-space indentation, PascalCase for types and members, and camelCase for 
 ## Testing
 
 The solution has no automated test project or coverage threshold. Build in Release and smoke-test the affected desktop app. For quote changes, exercise provider startup and fallback with the relevant terminals and record which feeds were verified live. For B3 imports, check that the settlement and IBOV close match the contract and trading date, then confirm the displayed gap.
+
+For docking changes, test tab and whole-window drags. Verify that the drop matches the highlighted target and that restoring a saved maximized window returns it to the expected monitor.
 
 ## Commits and Pull Requests
 

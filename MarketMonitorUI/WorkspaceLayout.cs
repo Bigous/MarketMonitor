@@ -4,6 +4,7 @@ using Dock.Model.Controls;
 using Dock.Model.Core;
 using MarketMonitorUI.Components.DockableTools;
 using MarketMonitorUI.Components;
+using static MarketMonitorUI.Components.DockTree;
 
 namespace MarketMonitorUI;
 
@@ -28,7 +29,8 @@ internal sealed record WorkspaceLayout(
     }
 
     internal sealed record FloatingLayout(
-        WorkspaceLayout Layout, double X, double Y, double Width, double Height, DockWindowState State, string? CustomTitle = null)
+        WorkspaceLayout Layout, double X, double Y, double Width, double Height, DockWindowState State,
+        string? CustomTitle = null, FloatingMonitorPlacement? MonitorPlacement = null)
     {
         public static FloatingLayout Capture(IDockWindow window)
         {
@@ -37,15 +39,16 @@ internal sealed record WorkspaceLayout(
                 throw new InvalidDataException("Janela flutuante sem área de trabalho.");
 
             return new(WorkspaceLayout.Capture(root), window.X, window.Y, window.Width, window.Height, window.WindowState,
-                (window as MonitorDockWindow)?.CustomTitle);
+                (window as MonitorDockWindow)?.CustomTitle, FloatingMonitorPlacement.Capture(window));
         }
 
         public IDockWindow Restore(Factory factory)
         {
-            if (Layout == null || Width <= 0 || Height <= 0)
+            if (Layout == null || !double.IsFinite(X) || !double.IsFinite(Y) ||
+                !double.IsFinite(Width) || Width <= 0 || !double.IsFinite(Height) || Height <= 0)
                 throw new InvalidDataException("Janela flutuante com dimensões ou layout inválidos.");
 
-            var window = new MonitorDockWindow { CustomTitle = CustomTitle };
+            var window = new MonitorDockWindow { CustomTitle = CustomTitle, MonitorPlacement = MonitorPlacement };
             if (!string.IsNullOrWhiteSpace(CustomTitle))
                 window.Title = CustomTitle;
             window.Id = nameof(IDockWindow);
@@ -61,13 +64,14 @@ internal sealed record WorkspaceLayout(
         }
     }
 
-    internal sealed record LayoutItems(LayoutNode[] Children, int ActiveIndex)
+    internal sealed record LayoutItems(LayoutNode[] Children, int ActiveIndex, string? FocusedId = null)
     {
         public static LayoutItems Capture(IDock dock)
         {
             var children = dock.VisibleDockables;
             return new(children?.Select(LayoutNode.Capture).ToArray() ?? [],
-                dock.ActiveDockable is { } active ? children?.IndexOf(active) ?? -1 : -1);
+                dock.ActiveDockable is { } active ? children?.IndexOf(active) ?? -1 : -1,
+                (dock.FocusedDockable as IDocument)?.Id);
         }
 
         public void Restore(IDock dock, Factory factory)
@@ -79,6 +83,16 @@ internal sealed record WorkspaceLayout(
             dock.VisibleDockables = factory.CreateList(children);
             dock.ActiveDockable = ActiveIndex >= 0 && ActiveIndex < children.Length
                 ? children[ActiveIndex] : children.FirstOrDefault(child => child is not IProportionalDockSplitter);
+            dock.FocusedDockable = Descendants(dock).OfType<IDocument>().FirstOrDefault(item => item.Id == FocusedId)
+                ?? ActiveDocument(dock);
+        }
+
+        private static IDocument? ActiveDocument(IDock dock)
+        {
+            for (var active = dock.ActiveDockable; active != null; active = (active as IDock)?.ActiveDockable)
+                if (active is IDocument document)
+                    return document;
+            return Descendants(dock).OfType<IDocument>().FirstOrDefault();
         }
     }
 

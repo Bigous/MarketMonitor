@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
@@ -18,14 +17,16 @@ namespace MarketMonitorUI.Components;
 
 internal static class FloatingDockWindow
 {
-    public static IHostWindow Create(bool topmost)
+    public static IHostWindow Create(bool topmost, Action onClosed)
     {
         var host = new HostWindow
         {
             Title = "MarketMonitor",
             Topmost = topmost,
             WindowDecorations = WindowDecorations.BorderOnly,
+            WindowStartupLocation = WindowStartupLocation.Manual,
         };
+        host.Closed += (_, _) => Dispatcher.UIThread.Post(onClosed);
         host.ContentTemplate = new FuncDataTemplate<IRootDock>((root, _) =>
         {
             if (root == null)
@@ -47,7 +48,7 @@ internal static class FloatingDockWindow
 
                 if (args.ClickCount == 2)
                 {
-                    ToggleMaximized();
+                    WindowCaption.ToggleMaximized(host);
                     args.Handled = true;
                 }
                 else
@@ -55,25 +56,14 @@ internal static class FloatingDockWindow
                     args.Handled = host.TryBeginMoveDrag(args, WindowDragDockScope.FullWindow);
                 }
             };
-            var maximize = CaptionButton("□", "Maximizar", ToggleMaximized);
-            var options = CaptionButton("⚙", "Opções da janela");
+            var options = WindowCaption.CreateButton("⚙", "Opções da janela");
             options.Click += (_, _) => OpenOptions(options);
             caption.ContextRequested += (_, args) =>
             {
                 args.Handled = true;
                 OpenOptions(caption);
             };
-            host.PropertyChanged += (_, change) =>
-            {
-                if (change.Property != Window.WindowStateProperty)
-                    return;
-                bool maximized = host.WindowState == WindowState.Maximized;
-                maximize.Content = maximized ? "❐" : "□";
-                AutomationProperties.SetName(maximize, maximized ? "Restaurar" : "Maximizar");
-            };
-            var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children =
-                { options, CaptionButton("−", "Minimizar", () => host.WindowState = WindowState.Minimized), maximize,
-                    CaptionButton("×", "Fechar", host.Close) } };
+            var buttons = WindowCaption.Buttons(host, options);
             var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { caption, buttons } };
             Grid.SetColumn(buttons, 1);
 
@@ -148,30 +138,8 @@ internal static class FloatingDockWindow
             frame.Bind(Border.MarginProperty, new ReflectionBinding(nameof(HostWindow.OffScreenMargin)) { Source = host });
             return frame;
 
-            void ToggleMaximized() => host.WindowState = host.WindowState == WindowState.Maximized
-                ? WindowState.Normal : WindowState.Maximized;
         });
         return host;
 
-        static Button CaptionButton(string glyph, string label, Action? action = null)
-        {
-            var button = new Button
-            {
-                Content = glyph,
-                Width = 44,
-                Height = 32,
-                Padding = new Thickness(0),
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                VerticalContentAlignment = VerticalAlignment.Center,
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(0),
-            };
-            AutomationProperties.SetName(button, label);
-            ToolTip.SetTip(button, label);
-            if (action != null)
-                button.Click += (_, _) => action();
-            return button;
-        }
     }
 }

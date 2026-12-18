@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Input.Platform;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using BCJ.MetaTrader5;
@@ -26,10 +27,13 @@ public partial class MainWindow : Window
     private bool loading;
     private bool closed;
     private int refreshPending;
+    private readonly MainWindowPlacement mainPlacement;
 
     public MainWindow()
     {
         InitializeComponent();
+        MainCaptionButtons.Content = WindowCaption.Buttons(this);
+        mainPlacement = new MainWindowPlacement(this);
         InitializeWorkspace();
         if (Design.IsDesignMode)
             return;
@@ -50,6 +54,18 @@ public partial class MainWindow : Window
                 tracker.Dispose();
             }
         };
+    }
+
+    private void MoveMainWindow(object? sender, PointerPressedEventArgs args)
+    {
+        if (!args.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        if (args.ClickCount == 2)
+            WindowCaption.ToggleMaximized(this);
+        else
+            BeginMoveDrag(args);
+        args.Handled = true;
     }
 
     private async Task LoadAsync()

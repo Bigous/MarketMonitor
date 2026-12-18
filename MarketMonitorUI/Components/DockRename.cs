@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Dock.Avalonia.Controls;
 using Dock.Model.Core;
@@ -14,62 +13,20 @@ internal static class DockRename
 {
     public static void Attach(DockControl dock, Action? renamed = null)
     {
-        DocumentTabStripItem? pressedTab = null;
-        Point pressPosition = default;
-
         dock.AddHandler(InputElement.ContextRequestedEvent, (_, args) =>
         {
-            if (FindTab(args.Source) is not { } tab)
+            if (args.Source is not Visual visual ||
+                visual.GetSelfAndVisualAncestors().OfType<DocumentTabStripItem>().FirstOrDefault() is not
+                    { DataContext: IDockable item } tab)
                 return;
 
             args.Handled = true;
-            OpenTab(tab);
+            Open(tab, item.Title, title =>
+            {
+                item.Title = title;
+                renamed?.Invoke();
+            });
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
-
-        dock.AddHandler(InputElement.PointerPressedEvent, (_, args) =>
-        {
-            pressedTab = null;
-            if (!args.GetCurrentPoint(dock).Properties.IsLeftButtonPressed ||
-                FindTab(args.Source) is not { } tab)
-                return;
-
-            var header = tab.GetVisualDescendants().OfType<Control>().FirstOrDefault(control => control.Name == "PART_HeaderPresenter");
-            if (header == null || !new Rect(header.Bounds.Size).Contains(args.GetPosition(header)))
-                return;
-
-            pressedTab = tab;
-            pressPosition = args.GetPosition(dock);
-        }, RoutingStrategies.Tunnel, handledEventsToo: true);
-
-        dock.AddHandler(InputElement.PointerMovedEvent, (_, args) =>
-        {
-            if (pressedTab != null && Moved(args.GetPosition(dock)))
-                pressedTab = null;
-        }, RoutingStrategies.Tunnel, handledEventsToo: true);
-
-        dock.AddHandler(InputElement.PointerReleasedEvent, (_, args) =>
-        {
-            var tab = pressedTab;
-            pressedTab = null;
-            if (tab != null && args.InitialPressMouseButton == MouseButton.Left &&
-                !Moved(args.GetPosition(dock)) && ReferenceEquals(FindTab(args.Source), tab))
-                Dispatcher.UIThread.Post(() => OpenTab(tab));
-        }, RoutingStrategies.Tunnel, handledEventsToo: true);
-
-        void OpenTab(DocumentTabStripItem tab)
-        {
-            if (tab.DataContext is IDockable item)
-                Open(tab, item.Title, title =>
-                {
-                    item.Title = title;
-                    renamed?.Invoke();
-                });
-        }
-
-        static DocumentTabStripItem? FindTab(object? source) => source is Visual visual
-            ? visual.GetSelfAndVisualAncestors().OfType<DocumentTabStripItem>().FirstOrDefault() : null;
-
-        bool Moved(Point current) => Math.Abs(current.X - pressPosition.X) > 4 || Math.Abs(current.Y - pressPosition.Y) > 4;
     }
 
     public static void Open(Control anchor, string title, Action<string> rename)

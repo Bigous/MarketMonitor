@@ -2,11 +2,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="MarketMonitorUI.MainWindow"
         Title="MarketMonitor" Width="1180" Height="720" MinWidth="850" MinHeight="510"
-        ClosingBehavior="OwnerWindowOnly"
+        ClosingBehavior="OwnerWindowOnly" WindowDecorations="BorderOnly"
         Background="#101820" Foreground="#EEF5FA">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="12,6,12,10" RowSpacing="6">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-            <Menu VerticalAlignment="Center">
+    <Grid RowDefinitions="32,*" Margin="{Binding $parent[Window].OffScreenMargin}">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" Background="#1A242E">
+            <Image Source="avares://MarketMonitorUI/Assets/MarketMonitor.png" Width="18" Height="18" Margin="9,0,4,0"/>
+            <Menu x:Name="TitleMenu" Grid.Column="1" VerticalAlignment="Center">
                 <MenuItem Header="☰" AutomationProperties.Name="Menu" ToolTip.Tip="Menu">
                     <MenuItem Header="Layout">
                         <MenuItem Header="Salvar layout" Click="SaveWorkspace"/>
@@ -27,15 +28,22 @@
                     <MenuItem x:Name="TopmostItem" Header="Sempre no topo" ToggleType="CheckBox" Click="ChangeTopmost"/>
                 </MenuItem>
             </Menu>
+            <Border x:Name="MainCaption" Grid.Column="2" Background="Transparent" Padding="6,0"
+                    PointerPressed="MoveMainWindow">
+                <TextBlock Text="MarketMonitor" VerticalAlignment="Center"/>
+            </Border>
+            <ContentControl x:Name="MainCaptionButtons" Grid.Column="3"/>
         </Grid>
 
-        <ContentControl x:Name="WorkspaceHost" Grid.Row="1"
-                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        <Grid Grid.Row="1" RowDefinitions="*,Auto" Margin="12,6,12,10" RowSpacing="6">
+            <ContentControl x:Name="WorkspaceHost"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
 
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock x:Name="Status" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"
-                       Text="Verificando terminais de cotações…"/>
-            <Button x:Name="RetryButton" Grid.Column="1" Content="Tentar novamente" Click="Retry" IsVisible="False"/>
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock x:Name="Status" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="Verificando terminais de cotações…"/>
+                <Button x:Name="RetryButton" Grid.Column="1" Content="Tentar novamente" Click="Retry" IsVisible="False"/>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

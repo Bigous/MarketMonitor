@@ -12,13 +12,15 @@ dotnet build MarketMonitor.sln
 
 Run the Avalonia desktop interface with `dotnet run --project MarketMonitorUI`. The current executable targets Windows to reuse the local Profit RTD and MetaTrader 5 connections.
 
-The default layout opens with **Gaps** and **Carteira IBOV**. Each selection in **Painéis** creates another instance of that tool. To rename a tab, click its title or right-click the tab. A floating window also offers **Renomear** from its gear button and title-bar context menu.
+The default layout opens with **Gaps** and **Carteira IBOV**. Each selection in **Painéis** creates another instance of that tool in a floating window. To rename a tab, right-click it. A floating window also offers **Renomear** from its gear button and title-bar context menu.
 
-All tabs and panels share the same layout. Drag a ranking out of **Gaps** to make it a main tab, or drag **Gaps** by its tab to move its entire group. Drag a floating window by its title bar to move all its tabs and splits together. A single-tab window shows the tab title in its title bar and reveals the tab strip when another tab joins it. Closing a floating window returns its tabs to the main window.
+All tabs and panels share the same layout. Drag a ranking out of **Gaps** to make it a main tab, or drag **Gaps** by its tab to move its entire group. Drag a floating window by its title bar to move all its tabs and splits together. A single-tab window shows the tab title in its title bar and reveals the tab strip when another tab joins it. Closing a floating window removes its panels from the layout.
 
-Drag a panel by its tab. Drop it outside the workspace to open a floating window. Drop it on the center docking indicator to add a tab, or on a side indicator to split the destination. Drag the divider to resize a split. Use the title bar to maximize a floating window, or close it to return its panels to the main workspace.
+Drag a panel by its tab. Drop it outside the workspace to open a floating window. Drop it on the center docking indicator to add a tab, or on a side indicator to split the destination. Drag the divider to resize a split. Use the title bar to maximize a floating window.
 
 Use **Layout → Salvar layout** to save the current arrangement, including tool instances, custom names, column sizes and order, and floating windows. The app loads that saved layout when it opens. **Restaurar layout salvo** reloads the snapshot, and **Voltar ao layout padrão** resets the current arrangement. Save again to keep the default arrangement for the next launch.
+
+The main window and floating windows restore on their saved monitors, including their maximized state. The app fits each window inside the current work area if the display setup has changed.
 
 The interface coalesces pending quote updates and changes ranking positions in place. The Avalonia app polls MT5 every 250 ms between requests. Actual quote arrival still depends on the feed.
 

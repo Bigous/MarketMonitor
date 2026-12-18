@@ -115,6 +115,9 @@ public partial class MainWindow
                 return;
             initialized = true;
             var windowStates = layout.Windows?.Select(window => (Window: window, State: window.WindowState)).ToArray();
+            if (windowStates != null)
+                foreach (var (window, _) in windowStates)
+                    FloatingMonitorPlacement.Restore(window, Screens);
             factory.InitLayout(layout);
             if (windowStates != null)
                 foreach (var (window, state) in windowStates)
@@ -125,7 +128,7 @@ public partial class MainWindow
         Refresh();
     }
 
-    private IHostWindow CreateFloatingWindow() => FloatingDockWindow.Create(Topmost);
+    private IHostWindow CreateFloatingWindow() => FloatingDockWindow.Create(Topmost, workspaceFactory.PruneClosedTools);
 
     private void CreateMonitorPanel(object? sender, RoutedEventArgs args)
     {
@@ -137,7 +140,7 @@ public partial class MainWindow
         workspaceFactory.Panels.Add(panel.Id, panel);
         var target = workspaceFactory.GetMainTabs();
         workspaceFactory.AddDockable(target, panel);
-        workspaceFactory.SetActiveDockable(panel);
+        workspaceFactory.FloatDockable(panel);
         Refresh();
     }
 
@@ -152,7 +155,9 @@ public partial class MainWindow
             LoadTool(content, model);
     }
 
-    private async void SaveWorkspace(object? sender, RoutedEventArgs args)
+    private async void SaveWorkspace(object? sender, RoutedEventArgs args) => await SaveWorkspaceAsync(LayoutFile);
+
+    private async Task SaveWorkspaceAsync(string path)
     {
         if (changingLayout)
             return;
@@ -163,13 +168,13 @@ public partial class MainWindow
             var columns = workspaceFactory.Panels.Values.OfType<Document>()
                 .Where(panel => GetToolGrid(panel) != null)
                 .ToDictionary(panel => panel.Id, panel => GetToolGrid(panel)!.CaptureLayout());
-            var snapshot = new WorkspaceSnapshot(WorkspaceLayout.Capture(workspaceFactory.Root), columns, Topmost);
-            Directory.CreateDirectory(Path.GetDirectoryName(LayoutFile)!);
-            var temporaryFile = LayoutFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            var snapshot = new WorkspaceSnapshot(WorkspaceLayout.Capture(workspaceFactory.Root), columns, Topmost, mainPlacement.Capture());
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var temporaryFile = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 await File.WriteAllTextAsync(temporaryFile, JsonSerializer.Serialize(snapshot));
-                File.Move(temporaryFile, LayoutFile, overwrite: true);
+                File.Move(temporaryFile, path, overwrite: true);
             }
             finally
             {
@@ -190,7 +195,9 @@ public partial class MainWindow
 
     private async void RestoreWorkspace(object? sender, RoutedEventArgs args) => await LoadWorkspaceAsync();
 
-    private async Task LoadWorkspaceAsync()
+    private Task LoadWorkspaceAsync() => LoadWorkspaceAsync(LayoutFile);
+
+    private async Task LoadWorkspaceAsync(string path)
     {
         if (changingLayout)
             return;
@@ -198,10 +205,15 @@ public partial class MainWindow
         changingLayout = true;
         try
         {
-            var json = await File.ReadAllTextAsync(LayoutFile);
+            var json = await File.ReadAllTextAsync(path);
             var factory = new Factory();
             var snapshot = JsonSerializer.Deserialize<WorkspaceSnapshot>(json);
             var layout = snapshot?.Layout?.Restore(factory) ?? RestoreLegacyLayout(json, factory);
+            if (closed)
+                return;
+
+            if (snapshot?.MainWindow is { } placement)
+                await mainPlacement.RestoreAsync(placement);
             if (closed)
                 return;
 
@@ -233,7 +245,8 @@ public partial class MainWindow
         IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidOperationException;
 
     private sealed record WorkspaceSnapshot(WorkspaceLayout Layout,
-        Dictionary<string, QuoteGrid.ColumnLayout[]>? Columns = null, bool? AlwaysOnTop = null);
+        Dictionary<string, QuoteGrid.ColumnLayout[]>? Columns = null, bool? AlwaysOnTop = null,
+        MainWindowPlacement.Snapshot? MainWindow = null);
 
     private static QuoteGrid? GetToolGrid(Document panel) => panel.Content switch
     {
@@ -242,10 +255,12 @@ public partial class MainWindow
         _ => null,
     };
 
-    private sealed class WorkspaceFactory(IRootDock root, Dictionary<string, IDockable> panels) : Factory, IDockDropPolicy
+    private sealed class WorkspaceFactory(IRootDock root, Dictionary<string, IDockable> panels)
+        : Factory, IDockDropPolicy, IDockOperationObserver
     {
         private readonly Dictionary<IDockWindow, (WorkspaceGroup Group, IDockable? Active, IDockable? Focused)> windowDrags = [];
         private readonly HashSet<IDockWindow> movingWindows = [];
+        private WorkspaceGroup? highlightedGroup;
         public IRootDock Root { get; } = root;
         public Dictionary<string, IDockable> Panels { get; } = panels;
         public bool ShuttingDown { get; set; }
@@ -328,52 +343,45 @@ public partial class MainWindow
 
         public override void MoveDockable(IDock sourceDock, IDock targetDock, IDockable sourceDockable, IDockable? targetDockable)
         {
-            if (movingWindows.Count != 0 && FindRoot(sourceDock, _ => true) is { } sourceRoot &&
+            if (highlightedGroup is { Owner: IDocumentDock groupTabs } group &&
+                FindRoot(sourceDock, _ => true) is { } sourceRoot &&
                 movingWindows.Any(window => ReferenceEquals(window.Layout, sourceRoot)))
             {
-                // A window dropped into the highlighted group joins its tab strip.
-                // Edge splits use a new, unattached target dock and keep their native behavior.
-                for (IDockable? ancestor = targetDock; ancestor != null; ancestor = ancestor.Owner)
-                {
-                    if (ancestor is WorkspaceGroup { Owner: IDocumentDock groupTabs })
-                    {
-                        base.MoveDockable(sourceDock, groupTabs, sourceDockable, ancestor);
-                        return;
-                    }
-                }
+                base.MoveDockable(sourceDock, groupTabs, sourceDockable, group);
+                return;
             }
             base.MoveDockable(sourceDock, targetDock, sourceDockable, targetDockable);
         }
 
-        public override bool OnWindowClosing(IDockWindow? window)
+        public IDockOperationScope BeginDockOperation(IDockable source, IDockable target, DockOperation operation)
         {
-            if (ShuttingDown || window?.Layout is not { } layout)
-                return base.OnWindowClosing(window);
-
-            var items = Descendants(layout, includeGroupContent: false).OfType<IDocument>().ToArray();
-            if (items.Length == 0)
-                return base.OnWindowClosing(window);
-
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (ShuttingDown)
-                    return;
-
-                foreach (var panel in items)
-                    if (FindRoot(panel, _ => true) == layout)
-                        ReturnToMain(panel);
-            });
-            return false;
+            var previous = highlightedGroup;
+            highlightedGroup = operation == DockOperation.Fill ? target as WorkspaceGroup : null;
+            return new DropScope(() => highlightedGroup = previous);
         }
 
-        public void ReturnToMain(IDockable panel)
+        private sealed class DropScope(Action restore) : IDockOperationScope
         {
-            if (panel.Owner is not IDock source)
+            public void Complete() { }
+            public void Dispose() => restore();
+        }
+
+        public void PruneClosedTools()
+        {
+            if (ShuttingDown)
                 return;
 
-            var target = GetMainTabs();
-            MoveDockable(source, target, panel, target.VisibleDockables?.LastOrDefault());
-            SetActiveDockable(panel);
+            var openPanels = Descendants(Root, includeWindows: true).OfType<IDocument>().ToHashSet();
+            foreach (var panel in Panels.Values.OfType<IDocument>().Where(panel => !openPanels.Contains(panel)).ToArray())
+            {
+                Panels.Remove(panel.Id);
+                if (panel is not Document document)
+                    continue;
+
+                if (document.Content is ReferencesTool references)
+                    references.Disconnect();
+                document.Content = null;
+            }
         }
 
         public IDocumentDock GetMainTabs()
