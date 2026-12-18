@@ -232,6 +232,13 @@ public partial class MainWindow : Window
         closed ? Task.CompletedTask : MessageDialog.ShowAsync(title, message, owner);
 
     private async void Retry(object? sender, RoutedEventArgs args) => await LoadAsync();
+    private async void ShowAbout(object? sender, RoutedEventArgs args)
+    {
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        await ShowMessageAsync("Sobre o MarketMonitor",
+            $"MarketMonitor {version}\n\nMonitor de cotações da B3, da carteira do Ibovespa e do mini-índice futuro.", this);
+    }
+
     private void ChangeTopmost(object? sender, RoutedEventArgs args) => SetTopmost(TopmostItem.IsChecked);
 
     private void SetTopmost(bool topmost)
