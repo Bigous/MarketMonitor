@@ -14,6 +14,8 @@ Run the Avalonia desktop interface with `dotnet run --project MarketMonitorUI`. 
 
 Use the top-level **Gaps** and **Carteira IBOV** tabs to switch workspaces. The menu lists all monitoring panels and brings the selected panel forward, including panels in floating windows.
 
+All tabs and panels share the same layout. Drag a ranking out of **Gaps** to make it a main tab, or drag **Gaps** by its tab to move its entire group. Drag a floating window by its title bar to move all its tabs and splits together. A single-tab window shows the tab title in its title bar and reveals the tab strip when another tab joins it. Closing a floating window returns its tabs to the main window.
+
 Drag a panel by its tab. Drop it outside the workspace to open a floating window. Drop it on the center docking indicator to add a tab, or on a side indicator to split the destination. Drag the divider to resize a split. Use the title bar to maximize a floating window, or close it to return its panels to the main workspace.
 
 Use **Layout → Salvar layout** to save the current arrangement, including floating windows. The app loads that saved layout when it opens. **Restaurar layout salvo** reloads the snapshot, and **Voltar ao layout padrão** resets the current arrangement. Save again to keep the default arrangement for the next launch.

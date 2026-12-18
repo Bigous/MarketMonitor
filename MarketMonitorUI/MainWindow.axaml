@@ -25,21 +25,19 @@
                         <MenuItem Header="Mercado · Valorização" Tag="MarketUp" Click="ShowMonitorPanel"/>
                         <MenuItem Header="Mercado · Desvalorização" Tag="MarketDown" Click="ShowMonitorPanel"/>
                     </MenuItem>
+                    <MenuItem Header="Abas principais">
+                        <MenuItem Header="Destacar ou reencaixar Gaps" Tag="Gaps" Click="ToggleWorkspaceWindow"/>
+                        <MenuItem Header="Destacar ou reencaixar Carteira IBOV" Tag="Portfolio" Click="ToggleWorkspaceWindow"/>
+                    </MenuItem>
                     <Separator/>
                     <MenuItem x:Name="CopyStocksItem" Header="Copiar ativos" Click="CopyStocks" IsEnabled="False"/>
                     <MenuItem Header="Sempre no topo" ToggleType="CheckBox" Click="ChangeTopmost"/>
                 </MenuItem>
             </Menu>
-            <TabStrip x:Name="MonitorTabs" Grid.Column="1" SelectedIndex="0" SelectionChanged="ChangeMonitorTab">
-                <TabStripItem Content="Gaps"/>
-                <TabStripItem Content="Carteira IBOV"/>
-            </TabStrip>
         </Grid>
 
-        <Grid Grid.Row="1">
-            <ContentControl x:Name="GapsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-            <ContentControl x:Name="PortfolioHost" IsVisible="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-        </Grid>
+        <ContentControl x:Name="WorkspaceHost" Grid.Row="1"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
 
         <Grid x:Name="PanelContents" IsVisible="False">
             <Border x:Name="ReferencesPanel" Classes="panel" Padding="15">

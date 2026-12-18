@@ -75,7 +75,7 @@ internal sealed record WorkspaceLayout(
         }
     }
 
-    internal enum NodeKind { Panel, Tabs, Split, Divider }
+    internal enum NodeKind { Panel, Tabs, Split, Divider, Group }
 
     internal sealed record LayoutNode(
         NodeKind Kind, string Id, double? Proportion, Orientation Orientation, LayoutItems? Items)
@@ -83,6 +83,7 @@ internal sealed record WorkspaceLayout(
         public static LayoutNode Capture(IDockable node) => new(
             node switch
             {
+                WorkspaceGroup => NodeKind.Group,
                 Document => NodeKind.Panel,
                 IDocumentDock => NodeKind.Tabs,
                 IProportionalDock => NodeKind.Split,
@@ -101,6 +102,7 @@ internal sealed record WorkspaceLayout(
                 NodeKind.Tabs => new DocumentDock { CanCreateDocument = false },
                 NodeKind.Split => new ProportionalDock { Orientation = Orientation },
                 NodeKind.Divider => new ProportionalDockSplitter(),
+                NodeKind.Group => new WorkspaceGroup { Orientation = Orientation },
                 _ => throw new InvalidDataException("O layout contém um tipo de painel desconhecido."),
             };
             node.Id = Id;
